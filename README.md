@@ -25,7 +25,7 @@ cost/latency observability.
 ```bash
 python3.11 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                      # tests offline, sin llaves
+OPENAI_API_KEY=test POSTGRES_URL=postgresql+psycopg://u:p@localhost/test pytest -q   # valores de prueba, sin llaves reales
 cp .env.example .env           # para correr la API: OpenAI, Postgres+pgvector, Redis, Langfuse
 uvicorn api.main:app --reload
 ```
@@ -35,7 +35,7 @@ uvicorn api.main:app --reload
 Instalación limpia con `requirements.txt` y Python 3.11 (12-dic-2026):
 
 ```
-$ pytest -q
+$ OPENAI_API_KEY=test POSTGRES_URL=postgresql+psycopg://u:p@localhost/test pytest -q
 207 passed
 ```
 
