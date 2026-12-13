@@ -30,4 +30,13 @@ cp .env.example .env           # para correr la API: OpenAI, Postgres+pgvector, 
 uvicorn api.main:app --reload
 ```
 
+## Pruebas · Tests
+
+Instalación limpia con `requirements.txt` y Python 3.11 (12-dic-2026):
+
+```
+$ pytest -q
+207 passed
+```
+
 Hecho por Jerico Hernández · Jerico Labs.
