@@ -16,6 +16,10 @@ logger = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 PII_PATTERNS: dict[str, str] = {
+    "CURP":        r"\b[A-Za-z]{4}\d{6}[HMXhmx][A-Za-z]{5}[A-Za-z0-9]\d\b",
+    "RFC":         r"\b[A-Za-zÑñ&]{3,4}\d{6}[A-Za-z0-9]{3}\b",
+    "CLABE":       r"\b\d{18}\b",
+    "PHONE_MX":    r"(?<![\w-])(?:\+?52[-.\s]?(?:1[-.\s]?)?)?(?:\(?\d{2}\)?[-.\s]\d{4}[-.\s]?\d{4}|\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{2}[-.\s]?\d{2})(?![\w-])",
     "EMAIL":       r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b",
     "PHONE_US":    r"\b(\+1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b",
     "SSN":         r"\b\d{3}-\d{2}-\d{4}\b",
@@ -24,6 +28,10 @@ PII_PATTERNS: dict[str, str] = {
 }
 
 REDACTION_PLACEHOLDER: dict[str, str] = {
+    "CURP":        "[CURP]",
+    "RFC":         "[RFC]",
+    "CLABE":       "[CLABE]",
+    "PHONE_MX":    "[PHONE]",
     "EMAIL":       "[EMAIL]",
     "PHONE_US":    "[PHONE]",
     "SSN":         "[SSN]",
@@ -36,9 +44,13 @@ REDACTION_PLACEHOLDER: dict[str, str] = {
 # SSN (ddd-dd-dddd) must run before PHONE_US; CREDIT_CARD before IP_ADDRESS.
 _REDACTION_ORDER: list[str] = [
     "EMAIL",
+    "CURP",
+    "RFC",
+    "CLABE",
     "SSN",
     "CREDIT_CARD",
     "PHONE_US",
+    "PHONE_MX",
     "IP_ADDRESS",
 ]
 

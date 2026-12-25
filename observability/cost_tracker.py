@@ -42,8 +42,8 @@ class QueryCost:
     embedding_tokens: int
     prompt_tokens: int
     completion_tokens: int
-    total_usd: float
-    breakdown: dict[str, float] = field(default_factory=dict)
+    total_usd: float | None  # None = falta el precio de un modelo; nunca un cero falso
+    breakdown: dict[str, float | None] = field(default_factory=dict)
     # {"embedding_usd": float, "llm_usd": float}
 
 
@@ -104,15 +104,16 @@ class CostTracker:
         contexts: list[str],
         answer: str,
         completion_tokens: int | None = None,
+        prompt_tokens: int | None = None,
     ) -> QueryCost:
         """Estimate the cost of one RAG query round-trip.
 
         Token breakdown:
 
-        * **embedding_tokens** — query + all context passages (what you would
-          pass to the embedding endpoint).
-        * **prompt_tokens** — query + all context passages joined as the LLM
-          prompt (approximation; actual prompt may include a system message).
+        * **embedding_tokens** — only the query: documents were embedded once,
+          when they were ingested.
+        * **prompt_tokens** — what the provider reported; estimated from query +
+          contexts only when it reports nothing.
         * **completion_tokens** — taken from the LLM response metadata when
           provided; otherwise estimated from *answer*.
 
@@ -129,10 +130,9 @@ class CostTracker:
         # --- Token counting -------------------------------------------------
         context_text = " ".join(contexts)
 
-        embedding_tokens = self.count_tokens(
-            query + " " + context_text, model=self._embedding_model
-        )
-        prompt_tokens = self.count_tokens(query + " " + context_text)
+        embedding_tokens = self.count_tokens(query, model=self._embedding_model)
+        if prompt_tokens is None:
+            prompt_tokens = self.count_tokens(query + " " + context_text)
         comp_tokens = (
             completion_tokens
             if completion_tokens is not None
@@ -155,8 +155,8 @@ class CostTracker:
             model=self._llm_model,
             direction="output",
         )
-        llm_usd = llm_input_usd + llm_output_usd
-        total_usd = embedding_usd + llm_usd
+        llm_usd = None if None in (llm_input_usd, llm_output_usd) else llm_input_usd + llm_output_usd
+        total_usd = None if None in (embedding_usd, llm_usd) else embedding_usd + llm_usd
 
         cost = QueryCost(
             embedding_tokens=embedding_tokens,
@@ -173,7 +173,7 @@ class CostTracker:
             embedding_tokens=embedding_tokens,
             prompt_tokens=prompt_tokens,
             completion_tokens=comp_tokens,
-            total_usd=round(total_usd, 8),
+            total_usd=None if total_usd is None else round(total_usd, 8),
         )
 
         return cost
@@ -196,11 +196,11 @@ class CostTracker:
             return tiktoken.get_encoding(_FALLBACK_ENCODING)
 
     @staticmethod
-    def _token_cost(tokens: int, model: str, direction: str) -> float:
+    def _token_cost(tokens: int, model: str, direction: str) -> float | None:
         """Convert a token count to USD using the pricing table.
 
-        Unknown models produce a cost of 0.0 so that a missing entry never
-        crashes the caller — it just silently under-reports cost.
+        Unknown models return ``None`` (and log a warning): a missing price must
+        never look like a free query. Add prices with ``LLM_PRICES``.
 
         Args:
             tokens:    Number of tokens consumed.
@@ -208,11 +208,11 @@ class CostTracker:
             direction: ``"input"`` or ``"output"``.
 
         Returns:
-            USD cost as a float.
+            USD cost, or ``None`` when the price is unknown.
         """
-        price_entry = PRICES_PER_1M.get(model)
+        price_entry = settings.llm_prices.get(model) or PRICES_PER_1M.get(model)
         if price_entry is None:
-            logger.debug("cost_tracker_unknown_model", model=model, direction=direction)
-            return 0.0
+            logger.warning("cost_tracker_unknown_model", model=model, direction=direction)
+            return None
         price_per_1m = price_entry.get(direction, 0.0)
         return (tokens / 1_000_000) * price_per_1m

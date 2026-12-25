@@ -1,3 +1,24 @@
+import json
+import os
+
+# Antes de importar la app: la configuración se lee una sola vez. Las pruebas nunca usan tu .env.
+os.environ.update({
+    "OPENAI_API_KEY": "test",
+    "POSTGRES_URL": os.environ.get("TEST_POSTGRES_URL", "postgresql+psycopg://u:p@localhost:1/test"),
+    "COLLECTION_NAME": "pruebas",
+    "REDIS_URL": os.environ.get("TEST_REDIS_URL", ""),
+    "LANGFUSE_PUBLIC_KEY": "",
+    "LANGFUSE_SECRET_KEY": "",
+    "API_KEYS": json.dumps({
+        "llave-de-prueba-ana-acme-0001": {"user": "ana", "tenant": "acme", "ingest": True},
+        "llave-de-prueba-leo-acme-0002": {"user": "leo", "tenant": "acme"},
+        "llave-de-prueba-eva-otra-0003": {"user": "eva", "tenant": "otra", "ingest": True},
+    }),
+})
+LLAVE = {"X-API-Key": "llave-de-prueba-ana-acme-0001"}
+LLAVE_LECTURA = {"X-API-Key": "llave-de-prueba-leo-acme-0002"}
+LLAVE_OTRA = {"X-API-Key": "llave-de-prueba-eva-otra-0003"}
+
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -121,3 +142,9 @@ def production_retriever_fallback(hybrid_retriever_no_results, mock_reranker_emp
     return ProductionRetriever(
         hybrid=hybrid_retriever_no_results, reranker=mock_reranker_empty
     )
+
+
+@pytest.fixture(autouse=True)
+def limites_en_cero():
+    from api.middleware.rate_limit import limiter
+    limiter.reset()

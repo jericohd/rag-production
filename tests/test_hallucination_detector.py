@@ -1,7 +1,7 @@
 """Tests for evals/hallucination_detector.py.
 
 The CrossEncoder model is mocked so no weights are downloaded during CI.
-NLI label convention: contradiction=0, neutral=1, entailment=2.
+Real label order of the default model: contradiction=0, entailment=1, neutral=2.
 Raw logits are fed to softmax inside HallucinationDetector.check(); here we
 supply pre-softmax-friendly values that make the entailment class dominant or
 not, so results are deterministic.
@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, patch
 
 def _logits(contradiction: float, neutral: float, entailment: float) -> np.ndarray:
     """Return a 1-sample prediction array as the CrossEncoder would."""
-    return np.array([[contradiction, neutral, entailment]])
+    return np.array([[contradiction, entailment, neutral]])
 
 
 # ---------------------------------------------------------------------------
@@ -31,6 +31,7 @@ def detector_with_mock():
     """Yield (HallucinationDetector instance, underlying mock model instance)."""
     with patch("evals.hallucination_detector.CrossEncoder") as MockCE:
         mock_model = MockCE.return_value
+        mock_model.config.id2label = {0: "contradiction", 1: "entailment", 2: "neutral"}
         from evals.hallucination_detector import HallucinationDetector
         detector = HallucinationDetector(threshold=0.5)
         yield detector, mock_model
@@ -41,6 +42,7 @@ def detector_low_threshold():
     """Detector with a very low threshold (0.1) using a mock model."""
     with patch("evals.hallucination_detector.CrossEncoder") as MockCE:
         mock_model = MockCE.return_value
+        mock_model.config.id2label = {0: "contradiction", 1: "entailment", 2: "neutral"}
         from evals.hallucination_detector import HallucinationDetector
         detector = HallucinationDetector(threshold=0.1)
         yield detector, mock_model
@@ -51,6 +53,7 @@ def detector_high_threshold():
     """Detector with a very high threshold (0.95) using a mock model."""
     with patch("evals.hallucination_detector.CrossEncoder") as MockCE:
         mock_model = MockCE.return_value
+        mock_model.config.id2label = {0: "contradiction", 1: "entailment", 2: "neutral"}
         from evals.hallucination_detector import HallucinationDetector
         detector = HallucinationDetector(threshold=0.95)
         yield detector, mock_model
@@ -235,6 +238,7 @@ class TestThresholdControl:
         """Score exactly at threshold should be faithful (>=)."""
         with patch("evals.hallucination_detector.CrossEncoder") as MockCE:
             mock_model = MockCE.return_value
+            mock_model.config.id2label = {0: "contradiction", 1: "entailment", 2: "neutral"}
             from evals.hallucination_detector import HallucinationDetector
 
             # Use threshold=0.5; craft logits so softmax entailment ≈ 0.576

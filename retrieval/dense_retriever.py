@@ -9,5 +9,6 @@ class DenseRetriever:
         self.vectorstore = vectorstore
         self.top_k = top_k or settings.top_k
 
-    def retrieve(self, query: str) -> list[tuple[Document, float]]:
-        return self.vectorstore.similarity_search_with_score(query, k=self.top_k)
+    def retrieve(self, query: str, tenant: str | None = None) -> list[tuple[Document, float]]:
+        filtro = {"tenant": {"$eq": tenant}} if tenant is not None else None
+        return self.vectorstore.similarity_search_with_score(query, k=self.top_k, filter=filtro)

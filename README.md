@@ -1,42 +1,80 @@
 # RAG en producción · RAG in production
 
-Un RAG con lo que separa un prototipo de un sistema en producción: búsqueda híbrida,
-reranking, evals automáticas, detección de alucinaciones, caché semántico, filtro de PII
-y observabilidad de costo y latencia.
+Respuestas sobre tus documentos, con lo que separa una demo de un sistema que se puede dar a usuarios:
+cada empresa ve sólo lo suyo, los datos personales se tachan antes de guardar, lo que no tiene respaldo
+no se entrega, y una evaluación decide si se publica.
 
-A RAG with what separates a prototype from a production system: hybrid search,
-reranking, automated evals, hallucination detection, semantic cache, PII filtering and
-cost/latency observability.
+Answers over your documents, with what separates a demo from a system real users can have: tenant
+isolation, PII redaction before storage, unsupported answers withheld, and an eval that gates releases.
 
-## Qué incluye · What's inside
+## El antes y el después
 
-| Carpeta | Qué hace |
+Auditamos este mismo repositorio el 19-dic-2026 (versión `19c4d07`): 207 pruebas pasaban y el sistema
+armado no contestaba ninguna pregunta. Salieron 14 hallazgos, 6 de ellos bloqueaban la salida. Al
+corregirlos apareció otro que la auditoría no vio: el verificador leía «neutral» como «respaldada», y sólo
+entendía inglés. Cada uno tiene ahora una prueba en [`tests/test_auditoria.py`](tests/test_auditoria.py)
+o en [`tests/test_e2e.py`](tests/test_e2e.py).
+
+## Qué hace · What it does
+
+| Paso | Cómo |
 |---|---|
-| `ingestion/` | Chunking (incluye parent-child), embeddings, filtro de PII antes de indexar |
-| `retrieval/` | Dense + BM25 híbrido, HyDE, multi-query, reranker cross-encoder |
-| `evals/` | RAGAS (faithfulness, answer relevancy, context recall), detector de alucinaciones NLI, evaluación en línea |
-| `cache/` | Caché semántico en Redis con umbral de similitud |
-| `observability/` | Trazas en Langfuse, costo por consulta, logs estructurados |
-| `api/` | FastAPI con streaming, rate limiting y middleware de seguridad |
-| `tests/` | pytest de cada componente, incluidos los casos de falla |
+| Quién entra | Llave por persona en `X-API-Key`. La empresa sale de la llave, nunca de la petición. Permiso aparte para subir y borrar |
+| Subir | Tacha correo, teléfono, CURP, RFC, CLABE, tarjeta e IP; reemplaza por `doc_id` sin perder la versión anterior si algo falla |
+| Buscar | Por significado (pgvector) y por palabra (BM25), y un reranker decide qué es relevante |
+| Contestar | Un verificador multilingüe compara la respuesta con los documentos. Sin respaldo, dice que no sabe |
+| Cuidar | Límite por persona, tamaño máximo, errores con folio, costo con el consumo que reporta el proveedor |
+| Vigilar | `/health` revisa base, buscador, verificador y modelo; trazas en Langfuse (opcional) |
+| Ahorrar | Caché semántico en Redis (opcional), separado por empresa y por versión de los documentos |
 
 ## Correr · Run
+
+Necesitas Python 3.11, Postgres con [pgvector](https://github.com/pgvector/pgvector) y una llave de OpenAI.
+La primera vez baja unos 700 MB de modelos abiertos (reranker y verificador).
 
 ```bash
 python3.11 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-OPENAI_API_KEY=test POSTGRES_URL=postgresql+psycopg://u:p@localhost/test pytest -q   # valores de prueba, sin llaves reales
-cp .env.example .env           # para correr la API: OpenAI, Postgres+pgvector, Redis, Langfuse
-uvicorn api.main:app --reload
+cp .env.example .env            # llena API_KEYS, OPENAI_API_KEY y POSTGRES_URL
+uvicorn api.main:app
 ```
 
-## Pruebas · Tests
-
-Instalación limpia con `requirements.txt` y Python 3.11 (12-dic-2026):
-
+```bash
+curl localhost:8000/health
+curl localhost:8000/v1/ingest -H "X-API-Key: $LLAVE" -H 'Content-Type: application/json' \
+  -d '{"doc_id": "garantias", "content": "La garantía de la bomba dura 24 meses."}'
+curl localhost:8000/v1/query -H "X-API-Key: $LLAVE" -H 'Content-Type: application/json' \
+  -d '{"query": "¿Cuánto dura la garantía de la bomba?"}'
+curl -X DELETE localhost:8000/v1/documents/garantias -H "X-API-Key: $LLAVE"
 ```
-$ OPENAI_API_KEY=test POSTGRES_URL=postgresql+psycopg://u:p@localhost/test pytest -q
-207 passed
+
+`/v1/query/stream` responde en vivo (SSE); el formato está en [`api/routes/query_stream.py`](api/routes/query_stream.py).
+
+## Pruebas y evaluación · Tests and eval
+
+```bash
+pytest -q                                      # sin red ni servicios
+TEST_POSTGRES_URL=postgresql+psycopg://... TEST_REDIS_URL=redis://... pytest -q   # además, el sistema armado
+RAG_KEY=$LLAVE python -m evals.run_eval        # 32 preguntas al sistema encendido; falla debajo del mínimo
 ```
+
+Medido el 25-dic-2026 en macOS con Postgres 16, 32 preguntas en español sobre una empresa ficticia,
+8 de ellas sin respuesta posible. Embeddings `all-MiniLM-L6-v2` y respuestas de Claude Haiku; dos corridas:
+
+| | Mínimo | Resultado |
+|---|---|---|
+| Encuentra el documento correcto | 90% | 100% · 100% |
+| Contesta con el dato correcto | 80% | 87.5% · 83.3% |
+| Admite que no sabe | 85% | 87.5% · 100% |
+
+Con el verificador anterior, que sólo entendía inglés, contestaba bien 25%.
+
+## Lo que todavía no hace · Limits
+
+- La evaluación no se ha corrido con los modelos de OpenAI que trae por omisión: hazlo antes de publicar, con tus preguntas.
+- El filtro de datos personales usa patrones: no reconoce nombres ni direcciones.
+- El filtro de ataques es una primera barrera. La defensa es quién puede subir documentos y separar datos de instrucciones.
+- El verificador a veces rechaza respuestas correctas. Se ajusta con `FAITHFULNESS_THRESHOLD`, midiendo.
+- No incluye despliegue, respaldos ni prueba de penetración.
 
 Hecho por Jerico Hernández · Jerico Labs.
