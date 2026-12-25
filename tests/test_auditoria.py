@@ -4,6 +4,7 @@ Sin red ni servicios. Lo que necesita Postgres real está en test_e2e.py.
 """
 import asyncio
 import json
+import threading
 import time
 from unittest.mock import MagicMock, patch
 
@@ -29,10 +30,10 @@ DOC = Document(page_content="La garantía dura 12 meses.", metadata={"doc_id": "
 @pytest.fixture(autouse=True)
 def limpio():
     app.dependency_overrides.clear()
-    deps._salud = None
+    deps._salud = deps._en_curso = None
     yield
     app.dependency_overrides.clear()
-    deps._salud = None
+    deps._salud = deps._en_curso = None
 
 
 @pytest.fixture
@@ -127,13 +128,13 @@ def test_datos_personales_no_llegan_a_la_base(almacen):
     "GOMA850312MDFRRN09", "goma850312mdfrrn09", "GOMA850312AB1", "FNO010203AB9", "55 1234 5678", "55-1234-5678",
     "(55) 1234 5678", "+52 55 1234 5678", "+52 1 55 1234 5678", "5512345678", "443 123 45 67", "032180000118359719",
     "55 12 34 56 78", "+525512345678", "(55)12345678", "josé@correo.mx", "032 180 00011835971 9", "GOMA-850312-AB1", "GOMA 850312 AB1",
-    "3782 822463 10005",
+    "3782 822463 10005", "55 123 456 78", "55 – 1234 – 5678", "+34 612 345 678", "2001:db8:85a3:0:0:8a2e:370:7334", "0321 8000 0118 3597 19",
 ])
 def test_datos_mexicanos_se_tachan(dato):
     assert dato not in PIIFilter().scrub(f"dato: {dato}.").redacted_text
 
 
-@pytest.mark.parametrize("texto", ["Orden 2026-1234", "bomba de 1200 L a 15 bar", "del 10 2025 al 2026", "SKU AB-1234-5678", "clave ABC123456XYZ"])
+@pytest.mark.parametrize("texto", ["Orden 2026-1234", "bomba de 1200 L a 15 bar", "del 10 2025 al 2026", "SKU AB-1234-5678", "clave ABC123456XYZ", "10 20 30 40 50 mm", "$1.200.000.000", "a las 12:30:45"])
 def test_lo_que_no_es_personal_se_queda(texto):
     assert PIIFilter().scrub(texto).redacted_text == texto
 
@@ -301,13 +302,52 @@ def test_toda_dependencia_externa_tiene_tiempo_maximo():
 
 
 def test_cada_pieza_se_arma_una_sola_vez():
-    import threading
     veces = []
     pieza = deps.una_vez(lambda: (time.sleep(0.05), veces.append(1)))
     hilos = [threading.Thread(target=pieza) for _ in range(8)]
     [h.start() for h in hilos]
     [h.join() for h in hilos]
     assert veces == [1]
+
+
+def test_pieza_rota_falla_rapido_y_luego_reintenta():
+    veces = []
+
+    def rota():
+        veces.append(1)
+        raise ValueError
+    pieza = deps.una_vez(rota)
+    for _ in range(5):
+        with pytest.raises((ValueError, RuntimeError)):
+            pieza()
+    assert veces == [1]
+    with patch.object(deps, "_REINTENTO", 0), pytest.raises(ValueError):
+        pieza()
+    assert veces == [1, 1]
+
+
+def test_salud_se_recupera_de_una_revision_colgada():
+    colgada = threading.Event()
+    with patch.object(deps, "_SALUD_ESPERA", 0.2):
+        with patch.dict(deps.REVISIONES, {"x": lambda: colgada.wait(5)}, clear=True):
+            assert TestClient(app).get("/health").status_code == 503
+        with patch.dict(deps.REVISIONES, {"x": lambda: None}, clear=True):
+            time.sleep(0.25)
+            assert TestClient(app).get("/health").status_code == 200
+    colgada.set()
+
+
+@pytest.mark.parametrize("doc_id", ["%00", "a%00b", "ana@correo.mx", "GOMA850312MDFRRN09", "x" * 201])
+def test_borrar_valida_el_id(almacen, doc_id):
+    r = TestClient(app, headers=LLAVE).delete(f"/v1/documents/{doc_id}")
+    assert r.status_code == 422 and "GOMA" not in r.text
+    almacen.delete.assert_not_called()
+
+
+def test_el_verificador_recibe_la_pregunta():
+    ev, d = evaluador()
+    preguntar(ev=ev, texto="¿Cuánto dura?")
+    assert d.check.call_args.kwargs["question"] == "¿Cuánto dura?"
 
 
 def test_salud_contesta_aunque_una_revision_se_cuelgue():
@@ -319,8 +359,9 @@ def test_salud_contesta_aunque_una_revision_se_cuelgue():
 
 def test_cache_exacta_y_por_espacio():
     from cache.answer_cache import _key
-    assert _key("¿Cuánto pesa la BV-200?", "a") == _key("cuánto pesa la bv 200", "a")
-    distintas = [_key(q, e) for q, e in [("modelo A", "a"), ("modelo B", "a"), ("cubre", "a"), ("no cubre", "a"), ("modelo A", "b"), ("1.5", "a"), ("15", "a")]]
+    assert _key("¿Cuánto pesa la BV-200?", "a") == _key(" cuánto pesa  la bv-200", "a")
+    distintas = [_key(q, e) for q, e in [("modelo A", "a"), ("modelo B", "a"), ("cubre", "a"), ("no cubre", "a"), ("modelo A", "b"), ("1.5", "a"), ("15", "a"), ("C++ cuesta", "a"), ("C# cuesta", "a"),
+              ("a -5 grados", "a"), ("a 5 grados", "a"), ("10%", "a"), ("$10", "a")]]
     assert len(set(distintas)) == len(distintas)
 
 
@@ -384,11 +425,14 @@ def test_top_k_se_respeta():
 
 @pytest.mark.parametrize("respuesta,pasa", [
     ("Pesa 18 kilos.", True), ("Cuesta $1,200.", True), ("Cuesta 1.200 pesos.", True), ("Abre a las 8.", True),
-    ("Pesa 25 kilos.", False), ("La BV-207 pesa 18 kilos.", False), ("Cuesta $12,000.", False),
+    ("Cuesta $1,200.00.", True), ("Cuesta 1 200.", True), ("Abre a las 8:00 y cierra a las 6:00 p. m.", True), ("Piden 2 referencias.", True),
+    ("Vence el 15/03/2026.", True), ("Son 50 mil pesos.", True), ("El recargo es 2.50%.", True), ("1. Referencias\n2. Un año", True),
+    ("Pesa 25 kilos.", False), ("Son 60 mil pesos.", False), ("El recargo es 25%.", False), ("La BV-207 pesa 18 kilos.", False), ("Cuesta $12,000.", False),
 ])
 def test_cifra_que_no_esta_en_los_documentos_no_pasa(respuesta, pasa):
     ev, _ = evaluador(0.99)
-    ctx = ["La BV-200 pesa 18 kilos y cuesta $1,200. Horario: 08:00."]
+    ctx = ["La BV-200 pesa 18 kilos y cuesta $1,200. Horario: 08:00 a 18:00. Piden dos referencias. Vence el 15 de marzo de 2026. "
+           "Límite $50,000. Recargo 2.5%."]
     assert ev.evaluate("¿Cuánto pesa la BV-200?", respuesta, ctx).is_faithful is pasa
 
 

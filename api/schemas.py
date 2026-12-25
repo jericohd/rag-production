@@ -19,6 +19,15 @@ def _limpio(v: str) -> str:
 Texto = Annotated[str, AfterValidator(_limpio)]
 
 
+def _sin_datos_personales(v: str) -> str:
+    if PIIFilter().has_pii(v):
+        raise ValueError("doc_id no debe llevar datos personales (correo, teléfono, CURP, RFC)")
+    return v
+
+
+DocId = Annotated[str, Field(min_length=1, max_length=200, pattern=r"^[\w.:-]+$"), AfterValidator(_sin_datos_personales)]
+
+
 class QueryRequest(BaseModel):
     query: Texto = Field(..., min_length=1, max_length=2000)
     top_k: int | None = Field(default=None, ge=1, le=10)
@@ -45,15 +54,8 @@ class QueryResponse(BaseModel):
 
 class IngestRequest(BaseModel):
     content: Texto = Field(..., min_length=1, max_length=200_000)
-    doc_id: str | None = Field(default=None, min_length=1, max_length=200, pattern=r"^[\w.:-]+$")
+    doc_id: DocId | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, max_length=50)
-
-    @field_validator("doc_id")
-    @classmethod
-    def _sin_datos_personales(cls, v: str | None) -> str | None:
-        if v and PIIFilter().has_pii(v):
-            raise ValueError("doc_id no debe llevar datos personales (correo, teléfono, CURP, RFC)")
-        return v
 
     @field_validator("metadata")
     @classmethod

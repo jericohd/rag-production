@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from api.deps import folio, get_store, get_writer, scrub
 from api.middleware.rate_limit import INGEST_LIMIT, limiter
-from api.schemas import DeleteResponse, IngestRequest, IngestResponse
+from api.schemas import DeleteResponse, DocId, IngestRequest, IngestResponse
 from config import ApiKey
 from ingestion.document_store import DocumentStore
 
@@ -36,7 +36,7 @@ def ingest_endpoint(
 @limiter.limit(INGEST_LIMIT)
 def delete_endpoint(
     request: Request,
-    doc_id: str,
+    doc_id: DocId,
     quien: ApiKey = Depends(get_writer),
     store: DocumentStore = Depends(get_store),
 ) -> DeleteResponse:

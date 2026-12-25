@@ -5,18 +5,17 @@ import hmac
 import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future
 from functools import lru_cache, wraps
 
+import psycopg
 from fastapi import Header, HTTPException, Request
 from langchain.schema import Document, HumanMessage, SystemMessage
 from openai import OpenAI
-from sqlalchemy import text
 
 from api.schemas import SourceDoc
 from cache.answer_cache import AnswerCache
 from config import ApiKey, settings
-from db import get_engine
 from evals.hallucination_detector import HallucinationDetector
 from evals.online_evaluator import OnlineEvaluator
 from ingestion.document_store import DocumentStore
@@ -58,16 +57,34 @@ def get_writer(request: Request, x_api_key: str = Header(default="")) -> ApiKey:
 _armando = threading.RLock()
 
 
+_REINTENTO = 5
+
+
 def una_vez(f):
-    """lru_cache deja que varios hilos armen lo mismo a la vez, y cargar modelos en paralelo falla."""
+    """lru_cache deja que varios hilos armen lo mismo a la vez, y cargar modelos en paralelo falla.
+
+    Si armar falla, durante 5 s se repite el mismo error: con la base caída, cien preguntas no se forman a esperar.
+    """
     guardada = lru_cache(maxsize=1)(f)
+    falla: list = []
 
     @wraps(f)
     def pieza():
         with _armando:
-            return guardada()
+            if falla and time.monotonic() - falla[0] < _REINTENTO:
+                raise RuntimeError(f"{f.__name__} no disponible") from falla[1]
+            falla.clear()
+            try:
+                return guardada()
+            except Exception as exc:
+                falla[:] = [time.monotonic(), exc]
+                raise
 
-    pieza.cache_clear = guardada.cache_clear
+    def limpiar():
+        guardada.cache_clear()
+        falla.clear()
+
+    pieza.cache_clear = limpiar
     return pieza
 
 
@@ -108,14 +125,13 @@ def get_cache() -> AnswerCache | None:
 
 # ── Salud ────────────────────────────────────────────────────────────────────
 _SALUD_SEGUNDOS = 30
-_SALUD_ESPERA = 20
-_hilo_salud = ThreadPoolExecutor(1)  # propio: contesta aunque las preguntas ocupen todos los demás hilos
+_SALUD_ESPERA = 15
 _salud: tuple[float, dict[str, bool]] | None = None
 
 
 def _revisar_base() -> None:
-    with get_engine().connect() as c:
-        c.execute(text("SELECT 1"))
+    # Conexión nueva, con su tiempo máximo: una de la piscina puede estar muerta y esperar para siempre.
+    psycopg.connect(settings.postgres_url.replace("+psycopg", "", 1), connect_timeout=5).close()
 
 
 def _revisar_modelo() -> None:
@@ -130,9 +146,25 @@ REVISIONES = {
 }
 
 
+_en_curso: tuple[float, Future] | None = None
+
+
 async def check_health() -> dict[str, bool]:
+    """Corre en un hilo aparte de las preguntas. Si una revisión se cuelga, se abandona y la siguiente empieza de cero."""
+    global _en_curso
+    if _en_curso is None or _en_curso[1].done() or time.monotonic() - _en_curso[0] > _SALUD_ESPERA:
+        futuro: Future = Future()
+
+        def correr() -> None:
+            try:
+                futuro.set_result(_revisar())
+            except Exception as exc:  # noqa: BLE001
+                futuro.set_exception(exc)
+
+        _en_curso = (time.monotonic(), futuro)
+        threading.Thread(target=correr, daemon=True).start()
     try:
-        return await asyncio.wait_for(asyncio.wrap_future(_hilo_salud.submit(_revisar)), _SALUD_ESPERA)
+        return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(_en_curso[1])), _SALUD_ESPERA)
     except TimeoutError:
         return {"responds": False}
 

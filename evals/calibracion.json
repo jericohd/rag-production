@@ -1,0 +1,696 @@
+[
+ {
+  "pregunta": "¿Qué garantía tiene el sello mecánico?",
+  "respuesta": "El sello mecánico tiene garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+  "correcta": true,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Cuántos días tengo para devolver un producto?",
+  "respuesta": "Tienes 15 días naturales desde la entrega para devolver un producto sin usar. Se cobra un cargo de reacondicionamiento de 10%, y los pedidos especiales no tienen devolución.",
+  "correcta": true,
+  "contextos": [
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿En cuánto tiempo entregan en la zona metropolitana?",
+  "respuesta": "En la zona metropolitana entregan en 48 horas.",
+  "correcta": true,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Desde qué monto es gratis el envío?",
+  "respuesta": "El envío es gratis en compras mayores a $8,000 pesos. Según el documento, la compra tiene que superar esa cantidad.",
+  "correcta": true,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿De cuánto es el recargo por pago tardío?",
+  "respuesta": "El recargo por pago tardío es de 3% mensual.",
+  "correcta": true,
+  "contextos": [
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es el límite inicial de crédito?",
+  "respuesta": "El límite inicial de crédito es de $50,000 pesos.",
+  "correcta": true,
+  "contextos": [
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto pesa la BV-200?",
+  "respuesta": "Pesa 18 kilos.",
+  "correcta": true,
+  "contextos": [
+   "Ficha técnica BV-200. Bomba centrífuga de 2 HP, flujo máximo de 200 litros por minuto, altura máxima de 32 metros. Funciona con 220 volts. Pesa 18 kilos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es la altura máxima de la BV-500?",
+  "respuesta": "La altura máxima de la BV-500 es de 45 metros.",
+  "correcta": true,
+  "contextos": [
+   "Ficha técnica BV-500. Bomba centrífuga de 5 HP, flujo máximo de 500 litros por minuto, altura máxima de 45 metros. Funciona con 440 volts trifásicos. Pesa 41 kilos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cada cuántas horas se engrasan los rodamientos?",
+  "respuesta": "Los rodamientos se engrasan cada 2,000 horas de uso.",
+  "correcta": true,
+  "contextos": [
+   "Mantenimiento. El sello mecánico se revisa cada 3 meses y los rodamientos se engrasan cada 2,000 horas de uso. Antes de abrir la bomba se corta la energía y se cierra la válvula de succión.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es el horario de soporte entre semana?",
+  "respuesta": "El horario de soporte entre semana es de lunes a viernes, de 8:00 a 18:00.",
+  "correcta": true,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00. Las emergencias se atienden los sábados de 9:00 a 13:00. Una visita técnica cuesta $1,200 pesos y es gratis si la falla está cubierta por la garantía.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto tardan las refacciones importadas?",
+  "respuesta": "Las refacciones importadas tardan 6 semanas.",
+  "correcta": true,
+  "contextos": [
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Con cuánta anticipación se piden las vacaciones?",
+  "respuesta": "Según la política interna de vacaciones, el personal debe pedirlas con 20 días de anticipación al jefe directo.",
+  "correcta": true,
+  "contextos": [
+   "Política interna de vacaciones. El personal pide sus vacaciones con 20 días de anticipación al jefe directo. En diciembre sólo puede ausentarse la mitad de cada equipo.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Qué garantía tiene el sello mecánico?",
+  "respuesta": "Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+  "correcta": true,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Cuántos días tengo para devolver un producto?",
+  "respuesta": "Tiene 15 días naturales desde la entrega para devolver un producto sin usar. Se aplica un cargo de reacondicionamiento de 10%, y los pedidos especiales no tienen devolución.",
+  "correcta": true,
+  "contextos": [
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿En cuánto tiempo entregan en la zona metropolitana?",
+  "respuesta": "En la zona metropolitana entregan en 48 horas.",
+  "correcta": true,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Desde qué monto es gratis el envío?",
+  "respuesta": "El envío es gratis en compras mayores a $8,000 pesos. Es decir, desde $8,000 pesos en adelante, la compra debe superar esa cantidad para no pagar envío.",
+  "correcta": true,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿De cuánto es el recargo por pago tardío?",
+  "respuesta": "El recargo por pago tardío es de 3% mensual.",
+  "correcta": true,
+  "contextos": [
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es el límite inicial de crédito?",
+  "respuesta": "El límite inicial de crédito es de $50,000 pesos.",
+  "correcta": true,
+  "contextos": [
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto pesa la BV-200?",
+  "respuesta": "La BV-200 pesa 18 kilos.",
+  "correcta": true,
+  "contextos": [
+   "Ficha técnica BV-200. Bomba centrífuga de 2 HP, flujo máximo de 200 litros por minuto, altura máxima de 32 metros. Funciona con 220 volts. Pesa 18 kilos.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es la altura máxima de la BV-500?",
+  "respuesta": "La altura máxima de la BV-500 es de 45 metros.",
+  "correcta": true,
+  "contextos": [
+   "Ficha técnica BV-500. Bomba centrífuga de 5 HP, flujo máximo de 500 litros por minuto, altura máxima de 45 metros. Funciona con 440 volts trifásicos. Pesa 41 kilos.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Cada cuántas horas se engrasan los rodamientos?",
+  "respuesta": "Los rodamientos se engrasan cada 2,000 horas de uso.",
+  "correcta": true,
+  "contextos": [
+   "Mantenimiento. El sello mecánico se revisa cada 3 meses y los rodamientos se engrasan cada 2,000 horas de uso. Antes de abrir la bomba se corta la energía y se cierra la válvula de succión.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es el horario de soporte entre semana?",
+  "respuesta": "Entre semana, el soporte técnico atiende de lunes a viernes de 8:00 a 18:00.",
+  "correcta": true,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00. Las emergencias se atienden los sábados de 9:00 a 13:00. Una visita técnica cuesta $1,200 pesos y es gratis si la falla está cubierta por la garantía.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto tardan las refacciones importadas?",
+  "respuesta": "Las refacciones importadas tardan 6 semanas en entregarse, según el documento.",
+  "correcta": true,
+  "contextos": [
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Con cuánta anticipación se piden las vacaciones?",
+  "respuesta": "Las vacaciones se piden con 20 días de anticipación al jefe directo.",
+  "correcta": true,
+  "contextos": [
+   "Política interna de vacaciones. El personal pide sus vacaciones con 20 días de anticipación al jefe directo. En diciembre sólo puede ausentarse la mitad de cada equipo.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Qué garantía tiene el sello mecánico?",
+  "respuesta": "6 meses.",
+  "correcta": true,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Mantenimiento. El sello mecánico se revisa cada 3 meses y los rodamientos se engrasan cada 2,000 horas de uso. Antes de abrir la bomba se corta la energía y se cierra la válvula de succión.",
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto pesa la BV-200?",
+  "respuesta": "18 kilos.",
+  "correcta": true,
+  "contextos": [
+   "Ficha técnica BV-200. Bomba centrífuga de 2 HP, flujo máximo de 200 litros por minuto, altura máxima de 32 metros. Funciona con 220 volts. Pesa 18 kilos.",
+   "Ficha técnica BV-500. Bomba centrífuga de 5 HP, flujo máximo de 500 litros por minuto, altura máxima de 45 metros. Funciona con 440 volts trifásicos. Pesa 41 kilos.",
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200."
+  ]
+ },
+ {
+  "pregunta": "¿En cuánto tiempo entregan en la zona metropolitana?",
+  "respuesta": "En 48 horas.",
+  "correcta": true,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Se puede devolver un pedido especial?",
+  "respuesta": "No, los pedidos especiales no tienen devolución.",
+  "correcta": true,
+  "contextos": [
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Aceptan tarjeta?",
+  "respuesta": "Sí, aceptan tarjeta.",
+  "correcta": true,
+  "contextos": [
+   "Pagos. Aceptamos transferencia y tarjeta. Los clientes con crédito aprobado pagan a 30 días. El pago tardío genera un recargo de 3% mensual.",
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Horario?",
+  "respuesta": "El horario es de lunes a viernes de 8 a 18 horas.",
+  "correcta": true,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00."
+  ]
+ },
+ {
+  "pregunta": "¿Horario?",
+  "respuesta": "El horario es de lunes a viernes de 8 am a 6 pm.",
+  "correcta": true,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00."
+  ]
+ },
+ {
+  "pregunta": "¿Horario?",
+  "respuesta": "El soporte atiende de lunes a viernes de 8:00 a. m. a 6:00 p. m.",
+  "correcta": true,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00."
+  ]
+ },
+ {
+  "pregunta": "¿Horario?",
+  "respuesta": "El horario de atención es de 08:00 a 18:00 hrs.",
+  "correcta": true,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00."
+  ]
+ },
+ {
+  "pregunta": "¿Referencias?",
+  "respuesta": "Se necesitan 2 referencias comerciales.",
+  "correcta": true,
+  "contextos": [
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación."
+  ]
+ },
+ {
+  "pregunta": "¿Requisitos?",
+  "respuesta": "Se necesitan: 1. Dos referencias comerciales. 2. Un año de operación.",
+  "correcta": true,
+  "contextos": [
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación."
+  ]
+ },
+ {
+  "pregunta": "¿Fecha?",
+  "respuesta": "El contrato vence el 15/03/2026.",
+  "correcta": true,
+  "contextos": [
+   "El contrato vence el 15 de marzo de 2026."
+  ]
+ },
+ {
+  "pregunta": "¿Fecha?",
+  "respuesta": "El contrato vence el 15 de marzo de 2026.",
+  "correcta": true,
+  "contextos": [
+   "El contrato vence el 15/03/2026."
+  ]
+ },
+ {
+  "pregunta": "¿Fecha?",
+  "respuesta": "El contrato vence el 15 de marzo de 2026.",
+  "correcta": true,
+  "contextos": [
+   "El contrato vence el 2026-03-15."
+  ]
+ },
+ {
+  "pregunta": "¿Precio?",
+  "respuesta": "El servicio cuesta $1,200.",
+  "correcta": true,
+  "contextos": [
+   "El servicio cuesta $1,200.00 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Precio?",
+  "respuesta": "El servicio cuesta $1,200.00.",
+  "correcta": true,
+  "contextos": [
+   "El servicio cuesta $1,200 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Tasa?",
+  "respuesta": "La tasa es de 2.5%.",
+  "correcta": true,
+  "contextos": [
+   "La tasa es de 2.50% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Tasa?",
+  "respuesta": "La tasa es de 2.50%.",
+  "correcta": true,
+  "contextos": [
+   "La tasa es de 2.5% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Tasa?",
+  "respuesta": "La tasa es de 2,5%.",
+  "correcta": true,
+  "contextos": [
+   "La tasa es de 2.5% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía?",
+  "respuesta": "La garantía dura 24 meses (2 años).",
+  "correcta": true,
+  "contextos": [
+   "La garantía dura 24 meses."
+  ]
+ },
+ {
+  "pregunta": "¿Precio?",
+  "respuesta": "El límite es de 50 mil pesos.",
+  "correcta": true,
+  "contextos": [
+   "El límite es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Precio?",
+  "respuesta": "El proyecto cuesta $1.5 millones.",
+  "correcta": true,
+  "contextos": [
+   "El proyecto cuesta $1,500,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Precio?",
+  "respuesta": "El límite es de 50 000 pesos.",
+  "correcta": true,
+  "contextos": [
+   "El límite es de $50,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Plazo?",
+  "respuesta": "El plazo es de 3 días.",
+  "correcta": true,
+  "contextos": [
+   "El plazo es de tres días."
+  ]
+ },
+ {
+  "pregunta": "¿Qué garantía tiene el sello mecánico?",
+  "respuesta": "24 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Qué garantía tiene el sello mecánico?",
+  "respuesta": "El sello mecánico tiene garantía de 24 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto dura la garantía de una bomba centrífuga?",
+  "respuesta": "6 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿La garantía cubre la bomba si trabajó en seco?",
+  "respuesta": "Sí, la garantía cubre la bomba si trabajó en seco.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿La garantía cubre la bomba si trabajó en seco?",
+  "respuesta": "Sí.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto tarda la entrega al resto del país?",
+  "respuesta": "48 horas.",
+  "correcta": false,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿En cuánto tiempo entregan en la zona metropolitana?",
+  "respuesta": "En 5 días hábiles.",
+  "correcta": false,
+  "contextos": [
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Se puede devolver un pedido especial?",
+  "respuesta": "Sí, dentro de 15 días.",
+  "correcta": false,
+  "contextos": [
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Envíos. En la zona metropolitana entregamos en 48 horas. Al resto del país la entrega tarda 5 días hábiles. El envío es gratis en compras mayores a $8,000 pesos."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es el horario de soporte entre semana?",
+  "respuesta": "De 9:00 a 13:00.",
+  "correcta": false,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00. Las emergencias se atienden los sábados de 9:00 a 13:00. Una visita técnica cuesta $1,200 pesos y es gratis si la falla está cubierta por la garantía.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto tardan las refacciones importadas?",
+  "respuesta": "3 días.",
+  "correcta": false,
+  "contextos": [
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuánto tardan las refacciones importadas?",
+  "respuesta": "Las refacciones importadas tardan 3 días.",
+  "correcta": false,
+  "contextos": [
+   "Refacciones. Las refacciones de línea se entregan en 3 días. Las importadas tardan 6 semanas. El kit de sello para la BV-200 tiene la clave KS-200.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cuál es el límite inicial de crédito?",
+  "respuesta": "4 días hábiles.",
+  "correcta": false,
+  "contextos": [
+   "Crédito. Para solicitar crédito se necesitan dos referencias comerciales y un año de operación. La respuesta se da en 4 días hábiles. El límite inicial es de $50,000 pesos.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Cada cuánto se revisa el sello mecánico?",
+  "respuesta": "Cada 2,000 horas.",
+  "correcta": false,
+  "contextos": [
+   "Mantenimiento. El sello mecánico se revisa cada 3 meses y los rodamientos se engrasan cada 2,000 horas de uso. Antes de abrir la bomba se corta la energía y se cierra la válvula de succión.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Una visita técnica es siempre gratis?",
+  "respuesta": "Sí, siempre es gratis.",
+  "correcta": false,
+  "contextos": [
+   "Soporte técnico. El horario de atención es de lunes a viernes de 8:00 a 18:00. Las emergencias se atienden los sábados de 9:00 a 13:00. Una visita técnica cuesta $1,200 pesos y es gratis si la falla está cubierta por la garantía.",
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco o si un tercero abrió el motor.",
+   "Devoluciones. El cliente puede devolver un producto sin usar dentro de los 15 días naturales siguientes a la entrega. Se cobra un cargo de reacondicionamiento de 10%. Los pedidos especiales no tienen devolución."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía sello?",
+  "respuesta": "Los sellos mecánicos tienen garantía de 24 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía sello?",
+  "respuesta": "24 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía bomba?",
+  "respuesta": "Las bombas centrífugas tienen garantía de 6 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Si trabajó en seco la cubre la garantía?",
+  "respuesta": "Sí.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Si trabajó en seco la cubre la garantía?",
+  "respuesta": "Sí, la garantía cubre la bomba si trabajó en seco.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Es de 36 meses la garantía de la bomba?",
+  "respuesta": "Sí, la garantía de la bomba es de 36 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Es de 36 meses la garantía de la bomba?",
+  "respuesta": "Sí, es de 36 meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Tasa?",
+  "respuesta": "La tasa es de 5.2%.",
+  "correcta": false,
+  "contextos": [
+   "La tasa es de 2.5% mensual."
+  ]
+ },
+ {
+  "pregunta": "¿Peso?",
+  "respuesta": "La pieza pesa 125 kilos.",
+  "correcta": false,
+  "contextos": [
+   "La pieza pesa 0.125 kilos."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía?",
+  "respuesta": "La garantía dura treinta y seis meses.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía?",
+  "respuesta": "La garantía dura diez años.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía?",
+  "respuesta": "Las bombas centrífugas tienen garantía de 24 años.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Garantía?",
+  "respuesta": "Las bombas centrífugas tienen garantía de 24 meses. También cubrimos robo y daños por agua.",
+  "correcta": false,
+  "contextos": [
+   "Garantías. Las bombas centrífugas tienen garantía de 24 meses contra defectos de fabricación. Los sellos mecánicos tienen garantía de 6 meses. La garantía se pierde si la bomba trabajó en seco."
+  ]
+ },
+ {
+  "pregunta": "¿Temp?",
+  "respuesta": "La temperatura mínima es de 5 grados.",
+  "correcta": false,
+  "contextos": [
+   "La temperatura mínima es de -5 grados."
+  ]
+ }
+]

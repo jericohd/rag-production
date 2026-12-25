@@ -123,6 +123,7 @@ class TestEvaluateSync:
         detector.check.assert_called_once_with(
             answer="answer",
             contexts=["context one", "context two"],
+            question="query",
         )
 
     def test_returns_correct_score(self, evaluator):

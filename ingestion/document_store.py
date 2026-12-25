@@ -46,8 +46,7 @@ class DocumentStore:
             for t, v in zip(textos, vectores, strict=True)
         ]
         with self._engine.begin() as c:
-            # Un candado por documento: dos subidas a la vez se forman y gana la última.
-            c.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": json.dumps([tenant, doc_id])})
+            self._formarse(c, tenant, doc_id)
             c.execute(text(f"DELETE FROM langchain_pg_embedding WHERE {_DOC}"), self._params(tenant, doc_id))
             c.execute(
                 text(
@@ -61,6 +60,7 @@ class DocumentStore:
 
     def delete(self, tenant: str, doc_id: str) -> int:
         with self._engine.begin() as c:
+            self._formarse(c, tenant, doc_id)
             n = c.execute(
                 text(f"DELETE FROM langchain_pg_embedding WHERE {_DOC}"), self._params(tenant, doc_id)
             ).rowcount
@@ -87,6 +87,11 @@ class DocumentStore:
                 self._params(tenant),
             )
             return [Document(page_content=d, metadata=m) for d, m in filas]
+
+    @staticmethod
+    def _formarse(c, tenant: str, doc_id: str) -> None:
+        """Un candado por documento: subir y borrar a la vez se forman, y gana el último."""
+        c.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": json.dumps([tenant, doc_id])})
 
     @staticmethod
     def _params(tenant: str, doc_id: str | None = None) -> dict:
