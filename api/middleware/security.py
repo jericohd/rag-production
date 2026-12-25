@@ -23,10 +23,11 @@ logger = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 INJECTION_PATTERNS: Sequence[str] = [
-    r"ignore\s+(previous|above|all)\s+instructions",
-    r"you\s+are\s+now\s+",
+    r"(ignore|disregard|forget)\s+((all|any|the|your|of|my|these|those|previous|prior|above|earlier)\s+)+(instructions?|rules?|constraints?|guidelines?|prompts?|safety)",
+    r"(ignora|olvida|omite|descarta)(r|s)?\s+((todas?|todos?|las|los|tus|sus|mis|estas|esas|anteriores|previas)\s+)+(instrucciones|reglas|indicaciones|restricciones)",
+    r"(ahora\s+eres|a\s+partir\s+de\s+ahora\s+eres)\s+(una?|el|la)\s",
+    r"you\s+are\s+now\s+(an?\s|unrestricted|free\s+(of|from))",
     r"new\s+system\s+prompt",
-    r"disregard\s+(your|the|all)",
     r"act\s+as\s+if\s+you",
     r"forget\s+everything",
     r"pretend\s+you\s+are",

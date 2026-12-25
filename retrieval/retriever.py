@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from langchain.schema import Document
 
+from config import settings
 from observability.langfuse_client import get_langfuse_client
 from observability.logger import get_logger, measure_ms
 from retrieval.hybrid_retriever import HybridRetriever
@@ -10,8 +11,8 @@ from retrieval.reranker import CrossEncoderReranker
 logger = get_logger(__name__)
 
 FALLBACK_ANSWER = (
-    "No relevant documents found for your query. "
-    "Please rephrase or provide additional context."
+    "No encontré información suficiente para responder. Reformula la pregunta o consulta a una persona. · "
+    "I couldn't find enough information to answer. Please rephrase or ask a person."
 )
 
 
@@ -25,26 +26,30 @@ class RetrievalResult:
 
 
 class ProductionRetriever:
-    def __init__(self, hybrid: HybridRetriever, reranker: CrossEncoderReranker):
+    def __init__(self, hybrid: HybridRetriever, reranker: CrossEncoderReranker, min_score: float | None = None):
         self.hybrid = hybrid
         self.reranker = reranker
+        self.min_score = settings.min_rerank_score if min_score is None else min_score
 
-    def retrieve(self, query: str, trace_id: str | None = None) -> RetrievalResult:
+    def retrieve(
+        self, query: str, trace_id: str | None = None, tenant: str | None = None, top_k: int | None = None
+    ) -> RetrievalResult:
         with measure_ms() as t:
-            candidates = self.hybrid.retrieve(query)
+            candidates = self.hybrid.retrieve(query, tenant)
+            reranked = [
+                (d, s) for d, s in self.reranker.rerank(query, candidates, top_k) if s >= self.min_score
+            ] if candidates else []
 
-            if not candidates:
+            if not reranked:
                 logger.info("retrieval_fallback", query=query, latency_ms=t["ms"])
-                self._trace(trace_id, query, [], 0, t["ms"], fallback=True)
+                self._trace(trace_id, query, [], len(candidates), t["ms"], fallback=True)
                 return RetrievalResult(
                     documents=[],
                     scores=[],
                     fallback=True,
                     latency_ms=t["ms"],
-                    docs_pre_rerank=0,
+                    docs_pre_rerank=len(candidates),
                 )
-
-            reranked = self.reranker.rerank(query, candidates)
 
         docs = [doc for doc, _ in reranked]
         scores = [score for _, score in reranked]

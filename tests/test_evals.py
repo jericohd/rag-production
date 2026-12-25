@@ -3,8 +3,11 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
-from evals.eval_dataset import GOLDEN_SAMPLES
+from evals.dataset import Caso
 from evals.ragas_evals import EvalReport, EvalSample, run_ragas_eval
+from evals.run_eval import calificar
+
+MUESTRAS = [EvalSample("q", "a", ["c"], "g")] * 2
 
 
 # ---------------------------------------------------------------------------
@@ -36,20 +39,16 @@ def test_eval_report_custom_thresholds():
     assert report.passed(faithfulness_threshold=0.5, relevancy_threshold=0.5, recall_threshold=0.4)
 
 
-# ---------------------------------------------------------------------------
-# Golden dataset integrity
-# ---------------------------------------------------------------------------
-
-def test_golden_samples_non_empty():
-    assert len(GOLDEN_SAMPLES) >= 1
+def _r(answer="", fallback=False, doc="d"):
+    return {"answer": answer, "fallback": fallback, "sources": [{"metadata": {"doc_id": doc}}], "faithfulness_score": 1}
 
 
-def test_golden_samples_have_required_fields():
-    for s in GOLDEN_SAMPLES:
-        assert s.question
-        assert s.answer
-        assert s.contexts
-        assert s.ground_truth
+def test_calificar_distingue_bien_mal_e_invento():
+    casos = [Caso("p", "d", ("24 meses",)), Caso("sin dato", None)]
+    assert calificar(casos, [_r("Son 24 meses"), _r(fallback=True)])["aprueba"] is True
+    assert calificar(casos, [_r("Son 12 meses"), _r(fallback=True)])["notas"]["contesta_bien"] == 0
+    assert calificar(casos, [_r("24 meses", doc="otro"), _r(fallback=True)])["notas"]["encuentra"] == 0
+    assert calificar(casos, [_r("24 meses"), _r("inventado")])["notas"]["admite_no_saber"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -69,14 +68,14 @@ def mock_ragas_evaluate():
 
 def test_run_ragas_eval_returns_report(mock_ragas_evaluate):
     with patch("evals.ragas_evals.evaluate", return_value=mock_ragas_evaluate):
-        report = run_ragas_eval(GOLDEN_SAMPLES)
+        report = run_ragas_eval(MUESTRAS)
     assert isinstance(report, EvalReport)
-    assert report.num_samples == len(GOLDEN_SAMPLES)
+    assert report.num_samples == len(MUESTRAS)
 
 
 def test_run_ragas_eval_aggregates_metrics(mock_ragas_evaluate):
     with patch("evals.ragas_evals.evaluate", return_value=mock_ragas_evaluate):
-        report = run_ragas_eval(GOLDEN_SAMPLES)
+        report = run_ragas_eval(MUESTRAS)
     assert report.faithfulness == pytest.approx(0.875)
     assert report.answer_relevancy == pytest.approx(0.800)
     assert report.context_recall == pytest.approx(0.700)

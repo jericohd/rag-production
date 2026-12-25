@@ -75,15 +75,16 @@ def test_get_returns_hit_when_similarity_above_threshold(cache):
                        "latency_ms": 10.0, "docs_pre_rerank": 3}
 
     # Simulate one key in Redis
-    mock_redis.keys.return_value = [b"rag_cache:abc123"]
+    mock_redis.scan_iter.return_value = [b"rag_cache:abc123"]
     mock_redis.hgetall.return_value = {
         b"embedding": json.dumps(stored_vec).encode(),
         b"response": json.dumps(stored_response).encode(),
+        b"numbers": b"[]",
     }
 
     embeddings.embed_query.return_value = [1.0, 0.0, 0.0, 0.0]
 
-    result = sc.get("What is RAG?")
+    result = sc.get("What is RAG?", "acme")
 
     assert result.hit is True
     assert result.response == stored_response
@@ -101,16 +102,17 @@ def test_get_returns_miss_when_similarity_below_threshold(cache):
     stored_response = {"answer": "irrelevant", "sources": [], "fallback": False,
                        "latency_ms": 5.0, "docs_pre_rerank": 0}
 
-    mock_redis.keys.return_value = [b"rag_cache:xyz789"]
+    mock_redis.scan_iter.return_value = [b"rag_cache:xyz789"]
     mock_redis.hgetall.return_value = {
         b"embedding": json.dumps(stored_vec).encode(),
         b"response": json.dumps(stored_response).encode(),
+        b"numbers": b"[]",
     }
 
     # Orthogonal vector → cosine similarity = 0.0
     embeddings.embed_query.return_value = [0.0, 1.0, 0.0, 0.0]
 
-    result = sc.get("completely unrelated query")
+    result = sc.get("completely unrelated query", "acme")
 
     assert result.hit is False
     assert result.response is None
@@ -124,9 +126,9 @@ def test_get_returns_miss_when_similarity_below_threshold(cache):
 def test_get_returns_miss_when_cache_empty(cache):
     sc, mock_redis, embeddings = cache
 
-    mock_redis.keys.return_value = []
+    mock_redis.scan_iter.return_value = []
 
-    result = sc.get("any query")
+    result = sc.get("any query", "acme")
 
     assert result.hit is False
     assert result.response is None
@@ -144,7 +146,7 @@ def test_set_stores_embedding_and_response(cache):
     response = {"answer": "stored", "sources": [], "fallback": False,
                 "latency_ms": 8.0, "docs_pre_rerank": 2}
 
-    sc.set("What is RAG?", response)
+    sc.set("What is RAG?", response, "acme")
 
     # hset must have been called once
     assert mock_redis.hset.called
@@ -157,7 +159,7 @@ def test_set_applies_ttl(cache):
     response = {"answer": "ttl test", "sources": [], "fallback": False,
                 "latency_ms": 1.0, "docs_pre_rerank": 1}
 
-    sc.set("TTL query", response)
+    sc.set("TTL query", response, "acme")
 
     # expire must have been called with the configured TTL
     assert mock_redis.expire.called
@@ -172,12 +174,12 @@ def test_set_applies_ttl(cache):
 def test_get_returns_miss_on_redis_connection_error():
     embeddings = _make_embeddings([[1.0, 0.0, 0.0, 0.0]])
     broken_redis = MagicMock()
-    broken_redis.keys.side_effect = redis.ConnectionError("down")
+    broken_redis.scan_iter.side_effect = redis.ConnectionError("down")
 
     with patch("cache.semantic_cache.redis.Redis.from_url", return_value=broken_redis):
         sc = SemanticCache(embeddings=embeddings)
 
-    result = sc.get("any query")
+    result = sc.get("any query", "acme")
 
     assert result.hit is False
     assert result.response is None
@@ -199,21 +201,20 @@ def test_set_logs_warning_on_redis_connection_error():
 
     # Must not raise
     with patch.object(sc._logger, "warning") as mock_warn:
-        sc.set("query", {"answer": "x"})
+        sc.set("query", {"answer": "x"}, "acme")
         assert mock_warn.called
 
 
-# ---------------------------------------------------------------------------
-# invalidate() — returns count of deleted keys
-# ---------------------------------------------------------------------------
-
-def test_invalidate_returns_count_of_deleted_keys(cache):
+def test_same_words_other_number_is_not_a_hit(cache):
     sc, mock_redis, _ = cache
+    mock_redis.scan_iter.return_value = [b"k"]
+    mock_redis.hgetall.return_value = {
+        b"embedding": json.dumps([1.0, 0.0, 0.0, 0.0]).encode(), b"response": b'{"answer": "x"}', b"numbers": b'["12"]',
+    }
+    assert sc.get("garantía de 12 meses", "acme").hit is True
+    assert sc.get("garantía de 24 meses", "acme").hit is False
 
-    mock_redis.keys.return_value = [b"rag_cache:a", b"rag_cache:b", b"rag_cache:c"]
-    mock_redis.delete.return_value = 3
 
-    count = sc.invalidate("*")
-
-    assert count == 3
-    mock_redis.delete.assert_called_once()
+def test_spaces_never_share_keys():
+    from cache.semantic_cache import _make_key
+    assert len({_make_key("q", s) for s in ("acme|1", "acme|2", "otra|1", "*")}) == 4

@@ -136,7 +136,7 @@ class TestCalculate:
         # Explicit large value should raise cost
         assert result_explicit.total_usd >= result_auto.total_usd
 
-    def test_more_contexts_means_more_embedding_tokens(self, tracker):
+    def test_more_contexts_do_not_change_embedding_tokens(self, tracker):
         small = tracker.calculate(
             query="query",
             contexts=["short"],
@@ -147,7 +147,8 @@ class TestCalculate:
             contexts=["short", "another context", "yet more context here"],
             answer="answer",
         )
-        assert large.embedding_tokens > small.embedding_tokens
+        assert large.embedding_tokens == small.embedding_tokens
+        assert large.prompt_tokens > small.prompt_tokens
 
     def test_unknown_llm_model_no_crash(self):
         """An unknown LLM model should not raise — it should fall back gracefully."""
@@ -161,7 +162,7 @@ class TestCalculate:
             answer="answer",
         )
         assert isinstance(result, QueryCost)
-        assert result.total_usd >= 0.0
+        assert result.total_usd is None
 
     def test_unknown_embedding_model_no_crash(self):
         """An unknown embedding model should not raise."""
@@ -175,7 +176,7 @@ class TestCalculate:
             answer="answer",
         )
         assert isinstance(result, QueryCost)
-        assert result.total_usd >= 0.0
+        assert result.total_usd is None
 
     def test_gpt4o_more_expensive_than_mini(self):
         """gpt-4o should produce a higher cost than gpt-4o-mini for the same input."""

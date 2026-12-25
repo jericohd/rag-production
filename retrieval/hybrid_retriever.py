@@ -25,23 +25,23 @@ class HybridRetriever:
         self.dense_weight = dense_weight if dense_weight is not None else settings.dense_weight
         self.bm25_weight = bm25_weight if bm25_weight is not None else settings.bm25_weight
 
-    def retrieve(self, query: str) -> list[Document]:
+    def retrieve(self, query: str, tenant: str | None = None) -> list[Document]:
         with ThreadPoolExecutor(max_workers=2) as pool:
-            dense_fut = pool.submit(self.dense.retrieve, query)
-            sparse_fut = pool.submit(self.sparse.retrieve, query)
+            dense_fut = pool.submit(self.dense.retrieve, query, tenant)
+            sparse_fut = pool.submit(self.sparse.retrieve, query, tenant)
             dense_results = dense_fut.result()
             sparse_results = sparse_fut.result()
 
-        scores: dict[int, dict] = {}
+        scores: dict[str, dict] = {}
 
         for rank, (doc, _) in enumerate(dense_results):
-            key = hash(doc.page_content)
+            key = doc.page_content
             if key not in scores:
                 scores[key] = {"doc": doc, "score": 0.0}
             scores[key]["score"] += self.dense_weight / (rank + 1)
 
         for rank, doc in enumerate(sparse_results):
-            key = hash(doc.page_content)
+            key = doc.page_content
             if key not in scores:
                 scores[key] = {"doc": doc, "score": 0.0}
             scores[key]["score"] += self.bm25_weight / (rank + 1)

@@ -4,9 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain.schema import Document
 
+from api.deps import check_health
 from api.main import app
 from api.routes.query import _get_retriever
+from evals.hallucination_detector import FaithfulnessResult
 from retrieval.retriever import ProductionRetriever, RetrievalResult
+from tests.conftest import LLAVE
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -44,13 +47,15 @@ def _make_fallback_retriever() -> ProductionRetriever:
 def client_ok():
     retriever = _make_ok_retriever()
 
-    with patch("api.routes.query._get_retriever", return_value=retriever), \
+    fiel = MagicMock()
+    fiel.evaluate.return_value = FaithfulnessResult(True, 0.9, 1)
+    with patch("api.routes.query._get_online_evaluator", return_value=fiel), \
          patch("api.routes.query._get_llm") as mock_llm:
         llm_instance = MagicMock()
-        llm_instance.invoke.return_value = MagicMock(content="RAG is great.")
+        llm_instance.invoke.return_value = MagicMock(content="RAG is great.", usage_metadata={"input_tokens": 50, "output_tokens": 5})
         mock_llm.return_value = llm_instance
         app.dependency_overrides[_get_retriever] = lambda: retriever
-        yield TestClient(app)
+        yield TestClient(app, headers=LLAVE)
     app.dependency_overrides.clear()
 
 
@@ -58,7 +63,7 @@ def client_ok():
 def client_fallback():
     retriever = _make_fallback_retriever()
     app.dependency_overrides[_get_retriever] = lambda: retriever
-    yield TestClient(app)
+    yield TestClient(app, headers=LLAVE)
     app.dependency_overrides.clear()
 
 
@@ -67,6 +72,7 @@ def client_fallback():
 # ---------------------------------------------------------------------------
 
 def test_health(client_ok):
+    app.dependency_overrides[check_health] = lambda: {"database": True}
     resp = client_ok.get("/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "ok"

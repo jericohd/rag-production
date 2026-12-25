@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,7 +40,8 @@ class SemanticCache:
     - ``embedding``  — JSON-serialised list[float]
     - ``response``   — JSON-serialised QueryResponse dict
 
-    Keys are namespaced with :data:`_KEY_PREFIX` and expire after *ttl_seconds*.
+    Keys expire after *ttl_seconds*. ``space`` separates companies and corpus versions: when a
+    document changes, the space changes and old answers are never served again.
     """
 
     def __init__(
@@ -59,7 +61,7 @@ class SemanticCache:
     # Public API
     # ------------------------------------------------------------------
 
-    def get(self, query: str) -> CacheResult:
+    def get(self, query: str, space: str) -> CacheResult:
         """Return a :class:`CacheResult` for *query*.
 
         Steps:
@@ -71,7 +73,7 @@ class SemanticCache:
         """
         try:
             query_vec = np.array(self._embeddings.embed_query(query), dtype=np.float64)
-            keys: list[bytes] = self._redis.keys(f"{_KEY_PREFIX}*")
+            keys: list[bytes] = list(self._redis.scan_iter(f"{_prefix(space)}*"))
 
             if not keys:
                 return CacheResult(hit=False, response=None, similarity=0.0)
@@ -88,6 +90,9 @@ class SemanticCache:
                         json.loads(fields[b"embedding"]), dtype=np.float64
                     )
                     sim = _cosine_similarity(query_vec, stored_vec)
+                    # Parecidas pero con otra cifra no son la misma pregunta: «10 años» ≠ «12 años».
+                    if json.loads(fields.get(b"numbers", b"null")) != _numbers(query):
+                        continue
                     if sim > best_sim:
                         best_sim = sim
                         best_response = json.loads(fields[b"response"])
@@ -116,7 +121,7 @@ class SemanticCache:
             self._logger.warning("semantic_cache_unavailable_get", error=str(exc))
             return CacheResult(hit=False, response=None, similarity=0.0)
 
-    def set(self, query: str, response: dict) -> None:
+    def set(self, query: str, response: dict, space: str) -> None:
         """Persist *response* under an embedding-keyed Redis hash.
 
         If Redis is unavailable a warning is logged and the call returns
@@ -124,36 +129,19 @@ class SemanticCache:
         """
         try:
             embedding = self._embeddings.embed_query(query)
-            key = _make_key(query)
+            key = _make_key(query, space)
             self._redis.hset(
                 key,
                 mapping={
                     "embedding": json.dumps(embedding),
                     "response": json.dumps(response),
+                    "numbers": json.dumps(_numbers(query)),
                 },
             )
             self._redis.expire(key, self._ttl)
             self._logger.info("semantic_cache_set", key=key)
         except redis.RedisError as exc:
             self._logger.warning("semantic_cache_unavailable_set", error=str(exc))
-
-    def invalidate(self, pattern: str = "*") -> int:
-        """Delete all cache keys matching *pattern*.
-
-        Returns the number of keys deleted.  Raises if Redis is unavailable
-        (caller should decide how to handle invalidation failures).
-        """
-        full_pattern = f"{_KEY_PREFIX}{pattern}"
-        keys: list[bytes] = self._redis.keys(full_pattern)
-        if not keys:
-            return 0
-        deleted: int = self._redis.delete(*keys)
-        self._logger.info(
-            "semantic_cache_invalidated",
-            pattern=full_pattern,
-            count=deleted,
-        )
-        return deleted
 
 
 # ------------------------------------------------------------------
@@ -169,7 +157,16 @@ def _cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (norm_a * norm_b))
 
 
-def _make_key(query: str) -> str:
+def _numbers(query: str) -> list[str]:
+    return sorted(re.findall(r"\d+", query))
+
+
+def _prefix(space: str) -> str:
+    # Huella y no el nombre: uno con «*» o «:» no puede alcanzar las llaves de otro.
+    return f"{_KEY_PREFIX}{hashlib.sha256(space.encode()).hexdigest()[:16]}:"
+
+
+def _make_key(query: str, space: str) -> str:
     """Deterministic Redis key derived from the query text."""
     digest = hashlib.sha256(query.encode()).hexdigest()[:16]
-    return f"{_KEY_PREFIX}{digest}"
+    return f"{_prefix(space)}{digest}"
