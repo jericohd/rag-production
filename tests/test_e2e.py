@@ -5,6 +5,7 @@
 import json
 import os
 import threading
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,17 +23,25 @@ def app():
     os.environ["OPENAI_BASE_URL"] = f"http://127.0.0.1:{s.server_port}/v1"
     from api import deps
     from api.main import app
+    from api.routes import query, query_stream
+    from config import settings
+    settings.redis_url = os.environ.get("TEST_REDIS_URL", "")
+    for pieza in (deps.get_pipeline, deps.get_store, deps.get_retriever, deps.get_cache, query._get_llm, query_stream._get_llm):
+        pieza.cache_clear()  # otras pruebas pudieron crearlas apuntando a otro lado
     deps._salud = None
     with TestClient(app):  # corre el arranque real
         yield app
     s.shutdown()
+    settings.redis_url = ""
+    deps.get_cache.cache_clear()
 
 
 @pytest.fixture(autouse=True)
 def base_limpia(app):
     from db import get_engine
     with get_engine().begin() as c:
-        c.execute(text("DELETE FROM langchain_pg_embedding"))
+        c.execute(text("DELETE FROM langchain_pg_embedding WHERE collection_id IN "
+                       "(SELECT uuid FROM langchain_pg_collection WHERE name = 'pruebas')"))
 
 
 @pytest.fixture
@@ -100,17 +109,40 @@ def test_subir_dos_veces_no_duplica(ana):
     assert len(preguntar(ana, "How long does the warranty of the pump last?")["sources"]) == 1
 
 
-def test_si_falla_el_proveedor_el_documento_viejo_sigue(ana):
+@pytest.mark.parametrize("falla", ["proveedor", "base"])
+def test_si_algo_falla_el_documento_viejo_sigue(ana, falla):
+    from ingestion import document_store as ds
+    subir(ana, MANUAL, "manual")
+    if falla == "proveedor":
+        roto = patch("langchain_openai.OpenAIEmbeddings.embed_documents", side_effect=RuntimeError)
+    else:  # truena después de borrar la versión vieja, dentro de la transacción
+        roto = patch.object(ds, "_COL", "(SELECT 1/0)")
+    with roto:
+        assert ana.post("/v1/ingest", json={"content": "nuevo", "doc_id": "manual"}).status_code == 502
+    r = preguntar(ana, "How long does the warranty of the pump last?")
+    assert "24 months" in r["answer"] and len(r["sources"]) == 1
+
+
+def test_busqueda_por_palabra_separa_empresas(ana, app):
+    from api.deps import get_retriever
+    otra = TestClient(app, headers=LLAVE_OTRA)
+    for i in range(5):  # con un solo documento BM25 no devuelve nada y la prueba no probaría nada
+        subir(ana, f"acme zebra{i} manual number {i}", f"a{i}")
+        subir(otra, f"otra zebra{i} manual number {i}", f"o{i}")
+    bm25 = get_retriever().hybrid.sparse
+    for empresa in ("acme", "otra"):
+        d = bm25.retrieve("zebra3", empresa)
+        assert [x.metadata["tenant"] for x in d] == [empresa]
+
+
+def test_la_huella_cambia_aunque_otra_transaccion_termine_antes(ana):
     from api.deps import get_store
     subir(ana, MANUAL, "manual")
-    e = get_store()._embedder.vectorstore
-    original = type(e).add_documents
-    type(e).add_documents = lambda *a, **k: 1 / 0
-    try:
-        assert ana.post("/v1/ingest", json={"content": "nuevo", "doc_id": "manual"}).status_code == 502
-    finally:
-        type(e).add_documents = original
-    assert "24 months" in preguntar(ana, "How long does the warranty of the pump last?")["answer"]
+    subir(ana, "Other text.", "otro")
+    antes = get_store().marker("acme")
+    subir(ana, "The warranty of the pump lasts 36 months.", "manual")
+    despues = get_store().marker("acme")
+    assert antes[0] == despues[0] and antes != despues
 
 
 def test_subidas_a_la_vez_dejan_una_sola_version(app, ana):

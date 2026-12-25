@@ -93,13 +93,15 @@ class InjectionDetectionMiddleware(BaseHTTPMiddleware):
             try:
                 body_bytes = await request.body()
                 body: dict = json.loads(body_bytes) if body_bytes else {}
+            except RecursionError:
+                return JSONResponse(status_code=400, content={"detail": "JSON demasiado anidado."})
             except (json.JSONDecodeError, ValueError):
                 # Malformed JSON — let the route handler deal with it
                 body = {}
 
             query_text: str = body.get("query", "") if isinstance(body, dict) else ""
 
-            if query_text:
+            if isinstance(query_text, str) and query_text:
                 injected, matched_pattern = detect_injection(query_text)
                 if injected:
                     logger.warning(

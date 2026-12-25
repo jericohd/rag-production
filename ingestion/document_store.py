@@ -1,12 +1,13 @@
 """Documentos con versión, separados por empresa (tenant).
 
-Subir otra vez el mismo ``doc_id`` lo reemplaza: primero se guarda la versión nueva y sólo
-entonces se retira la anterior. Si el proveedor de embeddings falla, el documento viejo sigue.
+Subir otra vez el mismo ``doc_id`` lo reemplaza en una sola transacción: o queda la versión nueva
+completa, o sigue la anterior. Nunca ninguna, nunca las dos.
 """
 
 from __future__ import annotations
 
-import time
+import json
+import uuid
 
 from langchain.schema import Document
 from sqlalchemy import text
@@ -23,6 +24,7 @@ _MIOS = """
     collection_id = (SELECT uuid FROM langchain_pg_collection WHERE name = :col)
     AND cmetadata->>'tenant' = :tenant
 """
+_COL = "(SELECT uuid FROM langchain_pg_collection WHERE name = :col)"
 _DOC = _MIOS + " AND cmetadata->>'doc_id' = :doc_id"
 
 
@@ -33,25 +35,29 @@ class DocumentStore:
         self._chunker = DocumentChunker()
 
     def upsert(self, tenant: str, doc_id: str, content: str, metadata: dict | None = None) -> list[str]:
-        # tenant, doc_id y version van al final: quien sube no puede cambiarlos desde metadata.
-        meta = {**(metadata or {}), "tenant": tenant, "doc_id": doc_id, "version": time.time_ns()}
-        chunks = self._chunker.chunk_text(content, metadata=meta)
-        if not chunks:
+        # tenant y doc_id van al final: quien sube no puede cambiarlos desde metadata.
+        meta = {**(metadata or {}), "tenant": tenant, "doc_id": doc_id}
+        textos = [c.page_content for c in self._chunker.chunk_text(content)]
+        if not textos:
             return []
-        ids = self._embedder.ingest(chunks)
-        # Borra todo lo que no sea la versión más nueva. Con dos subidas a la vez, la última en
-        # terminar deja sólo una versión.
+        vectores = self._embedder.embeddings.embed_documents(textos)  # lo lento y falible, antes de tocar la base
+        filas = [
+            {"id": str(uuid.uuid4()), "col": settings.collection_name, "e": json.dumps(v), "d": t, "m": json.dumps(meta)}
+            for t, v in zip(textos, vectores, strict=True)
+        ]
         with self._engine.begin() as c:
+            # Un candado por documento: dos subidas a la vez se forman y gana la última.
+            c.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": json.dumps([tenant, doc_id])})
+            c.execute(text(f"DELETE FROM langchain_pg_embedding WHERE {_DOC}"), self._params(tenant, doc_id))
             c.execute(
                 text(
-                    f"DELETE FROM langchain_pg_embedding WHERE {_DOC} AND "
-                    f"COALESCE((cmetadata->>'version')::bigint, 0) < (SELECT "
-                    f"MAX(COALESCE((cmetadata->>'version')::bigint, 0)) FROM langchain_pg_embedding WHERE {_DOC})"
+                    "INSERT INTO langchain_pg_embedding (id, collection_id, embedding, document, cmetadata) "
+                    f"VALUES (:id, {_COL}, CAST(:e AS vector), :d, CAST(:m AS jsonb))"
                 ),
-                self._params(tenant, doc_id),
+                filas,
             )
-        logger.info("document_upserted", tenant=tenant, doc_id=doc_id, chunks=len(chunks))
-        return ids
+        logger.info("document_upserted", tenant=tenant, doc_id=doc_id, chunks=len(filas))
+        return [f["id"] for f in filas]
 
     def delete(self, tenant: str, doc_id: str) -> int:
         with self._engine.begin() as c:
@@ -62,12 +68,12 @@ class DocumentStore:
         return n
 
     def marker(self, tenant: str) -> tuple:
-        """Cambia cada vez que la empresa sube, reemplaza o borra algo."""
+        """Huella de los fragmentos de la empresa: cambia si se sube, reemplaza o borra algo."""
         with self._engine.connect() as c:
             return tuple(
                 c.execute(
                     text(
-                        "SELECT COUNT(*), COALESCE(MAX(xmin::text::bigint), 0) "
+                        "SELECT COUNT(*), COALESCE(SUM(hashtextextended(id, 0)::numeric), 0)::text "
                         f"FROM langchain_pg_embedding WHERE {_MIOS}"
                     ),
                     self._params(tenant),

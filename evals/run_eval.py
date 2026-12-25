@@ -8,6 +8,7 @@ Usa una llave de una empresa de prueba: sube los documentos ficticios a la empre
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -20,11 +21,15 @@ from evals.dataset import CASOS, DOCUMENTOS, Caso
 MINIMOS = {"encuentra": 0.90, "contesta_bien": 0.80, "admite_no_saber": 0.85}
 
 
+def _plano(t: str) -> str:
+    return re.sub(r"(?<=\d)[.,](?=\d{3}\b)", "", t.lower())  # 2,000 = 2.000 = 2000
+
+
 def calificar(casos: list[Caso], respuestas: list[dict]) -> dict:
     con = [(c, r) for c, r in zip(casos, respuestas) if c.doc_id]
     sin = [r for c, r in zip(casos, respuestas) if not c.doc_id]
     encuentra = [any(s["metadata"].get("doc_id") == c.doc_id for s in r["sources"]) for c, r in con]
-    bien = [not r["fallback"] and all(e.lower() in r["answer"].lower() for e in c.espera) for c, r in con]
+    bien = [not r["fallback"] and all(_plano(e) in _plano(r["answer"]) for e in c.espera) for c, r in con]
     notas = {
         "encuentra": sum(encuentra) / len(con),
         "contesta_bien": sum(bien) / len(con),

@@ -23,9 +23,8 @@ def ingest_endpoint(
     contenido = scrub(body.content)
     # Sin doc_id se usa la huella del texto: subir dos veces lo mismo no lo duplica.
     doc_id = body.doc_id or hashlib.sha256(contenido.encode()).hexdigest()[:32]
-    meta = {k: scrub(v) if isinstance(v, str) else v for k, v in body.metadata.items()}
     try:
-        ids = store.upsert(quien.tenant, doc_id, contenido, meta)
+        ids = store.upsert(quien.tenant, doc_id, contenido, body.metadata)  # metadata ya viene tachada de schemas.py
     except Exception as exc:
         raise HTTPException(status_code=502, detail=folio("ingest_failed", exc)) from None
     if not ids:

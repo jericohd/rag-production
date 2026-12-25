@@ -96,7 +96,7 @@ class CostTracker:
 
         target_model = model or self._llm_model
         enc = self._get_encoding(target_model)
-        return len(enc.encode(text))
+        return len(enc.encode(text, disallowed_special=()))
 
     def calculate(
         self,
