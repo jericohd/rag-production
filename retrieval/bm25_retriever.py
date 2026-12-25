@@ -38,7 +38,7 @@ class StoreBM25Retriever:
     def __init__(self, store, top_k: int | None = None):
         self._store = store
         self._top_k = top_k
-        self._indices: dict[str, tuple[tuple, BM25Retriever]] = {}
+        self._indices: dict[str, tuple[int, BM25Retriever]] = {}
         self._lock = threading.Lock()
 
     def retrieve(self, query: str, tenant: str) -> list[Document]:

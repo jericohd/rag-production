@@ -42,6 +42,7 @@ def base_limpia(app):
     with get_engine().begin() as c:
         c.execute(text("DELETE FROM langchain_pg_embedding WHERE collection_id IN "
                        "(SELECT uuid FROM langchain_pg_collection WHERE name = 'pruebas')"))
+        c.execute(text("UPDATE rag_cambios SET n = n + 1 WHERE col = 'pruebas'"))
 
 
 @pytest.fixture
@@ -135,14 +136,26 @@ def test_busqueda_por_palabra_separa_empresas(ana, app):
         assert [x.metadata["tenant"] for x in d] == [empresa]
 
 
-def test_la_huella_cambia_aunque_otra_transaccion_termine_antes(ana):
-    from api.deps import get_store
-    subir(ana, MANUAL, "manual")
-    subir(ana, "Other text.", "otro")
+def test_lo_visto_antes_de_borrar_no_revive(ana):
+    """Entre leer el marcador y buscar entra un documento, y luego se borra: nadie debe volver a verlo."""
+    from api.deps import get_retriever, get_store
+    subir(ana, "Unrelated text about bicycles.", "otro")
+    real, intercalado = get_store().marker, []
+
+    def marcador(tenant):
+        n = real(tenant)
+        if not intercalado:
+            intercalado.append(1)
+            subir(ana, MANUAL, "manual")
+        return n
+    q = "How long does the warranty of the pump last?"
+    with patch.object(get_store(), "marker", marcador):
+        assert "24 months" in preguntar(ana, q)["answer"]
     antes = get_store().marker("acme")
-    subir(ana, "The warranty of the pump lasts 36 months.", "manual")
-    despues = get_store().marker("acme")
-    assert antes[0] == despues[0] and antes != despues
+    ana.delete("/v1/documents/manual")
+    assert get_store().marker("acme") > antes
+    assert preguntar(ana, q)["fallback"]
+    assert all("24 months" not in d.page_content for d in get_retriever().hybrid.sparse.retrieve("warranty pump months", "acme"))
 
 
 def test_subidas_a_la_vez_dejan_una_sola_version(app, ana):

@@ -69,7 +69,7 @@ ellas sin respuesta posible. Embeddings `all-MiniLM-L6-v2` y respuestas de Claud
 | Contesta con el dato correcto | 80% | 87.5% · 87.5% · 87.5% |
 | Admite que no sabe | 85% | 100% · 100% · 100% |
 
-Lo que falló fueron silencios: respuestas correctas que el verificador retuvo. No entregó ningún dato falso en estas
+Lo que falló fueron silencios: contestó que no sabía. No entregó ningún dato falso en estas
 corridas. Parte de estas preguntas sirvió para afinarlo, así que con las tuyas mídelo de nuevo.
 
 ## Lo que todavía no hace · Limits

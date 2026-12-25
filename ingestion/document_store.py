@@ -33,6 +33,10 @@ class DocumentStore:
         self._embedder = embedder or EmbeddingPipeline()
         self._engine = engine or get_engine()
         self._chunker = DocumentChunker()
+        with self._engine.begin() as c:
+            c.execute(text("SELECT pg_advisory_xact_lock(7263002)"))  # varios procesos arrancando a la vez
+            c.execute(text("CREATE TABLE IF NOT EXISTS rag_cambios "
+                           "(col text, tenant text, n bigint NOT NULL, PRIMARY KEY (col, tenant))"))
 
     def upsert(self, tenant: str, doc_id: str, content: str, metadata: dict | None = None) -> list[str]:
         # tenant y doc_id van al final: quien sube no puede cambiarlos desde metadata.
@@ -55,6 +59,7 @@ class DocumentStore:
                 ),
                 filas,
             )
+            self._marcar_cambio(c, tenant)
         logger.info("document_upserted", tenant=tenant, doc_id=doc_id, chunks=len(filas))
         return [f["id"] for f in filas]
 
@@ -64,21 +69,21 @@ class DocumentStore:
             n = c.execute(
                 text(f"DELETE FROM langchain_pg_embedding WHERE {_DOC}"), self._params(tenant, doc_id)
             ).rowcount
+            if n:
+                self._marcar_cambio(c, tenant)
         logger.info("document_deleted", tenant=tenant, doc_id=doc_id, chunks=n)
         return n
 
-    def marker(self, tenant: str) -> tuple:
-        """Huella de los fragmentos de la empresa: cambia si se sube, reemplaza o borra algo."""
+    def marker(self, tenant: str) -> int:
+        """Número que sólo sube cuando la empresa cambia sus documentos: lo guardado con uno viejo nunca vuelve a servir."""
         with self._engine.connect() as c:
-            return tuple(
-                c.execute(
-                    text(
-                        "SELECT COUNT(*), COALESCE(SUM(hashtextextended(id, 0)::numeric), 0)::text "
-                        f"FROM langchain_pg_embedding WHERE {_MIOS}"
-                    ),
-                    self._params(tenant),
-                ).one()
-            )
+            return c.execute(text("SELECT n FROM rag_cambios WHERE col = :col AND tenant = :tenant"),
+                             self._params(tenant)).scalar() or 0
+
+    def _marcar_cambio(self, c, tenant: str) -> None:
+        # Va al final de la transacción para no detener a otras subidas de la misma empresa mientras tanto.
+        c.execute(text("INSERT INTO rag_cambios VALUES (:col, :tenant, 1) "
+                       "ON CONFLICT (col, tenant) DO UPDATE SET n = rag_cambios.n + 1"), self._params(tenant))
 
     def load(self, tenant: str) -> list[Document]:
         with self._engine.connect() as c:
