@@ -11,7 +11,8 @@ class ApiKey(BaseModel):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # hide_input: un error de configuración no debe imprimir llaves en el registro.
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", hide_input_in_errors=True)
 
     # Acceso. JSON: {"<llave de 24+ letras>": {"user": "ana", "tenant": "acme", "ingest": true}}
     # Sin llaves configuradas nadie entra.
@@ -50,7 +51,7 @@ class Settings(BaseSettings):
     # LLM
     llm_model: str = "gpt-4o-mini"
     llm_timeout: int = 30
-    max_retries: int = 3
+    max_retries: int = 1
     # USD por millón de tokens de modelos que no están en cost_tracker.py: {"modelo": {"input": 1, "output": 2}}
     llm_prices: dict[str, dict[str, float]] = Field(default_factory=dict)
 
@@ -59,9 +60,8 @@ class Settings(BaseSettings):
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
 
-    # Semantic cache (Redis). Vacío = apagado; también guarda ahí los contadores del límite de uso.
+    # Caché de respuestas (Redis). Vacío = apagado; también guarda ahí los contadores del límite de uso.
     redis_url: str = ""
-    cache_similarity_threshold: float = 0.95
     cache_ttl_seconds: int = 3600
 
     # Hallucination detection. Multilingüe: el anterior sólo entendía inglés y rechazaba respuestas correctas en español.

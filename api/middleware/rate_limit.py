@@ -14,7 +14,9 @@ def _usuario(request: Request) -> str:
 limiter = Limiter(
     key_func=_usuario,
     storage_uri=settings.redis_url or "memory://",
+    storage_options={"socket_timeout": 1, "socket_connect_timeout": 1} if settings.redis_url else {},
     in_memory_fallback_enabled=bool(settings.redis_url),
+    swallow_errors=True,  # mientras cambia a memoria, no contestar 500 a quien sí tiene derecho
 )
 
 QUERY_LIMIT = "60/minute"

@@ -126,12 +126,14 @@ def test_datos_personales_no_llegan_a_la_base(almacen):
 @pytest.mark.parametrize("dato", [
     "GOMA850312MDFRRN09", "goma850312mdfrrn09", "GOMA850312AB1", "FNO010203AB9", "55 1234 5678", "55-1234-5678",
     "(55) 1234 5678", "+52 55 1234 5678", "+52 1 55 1234 5678", "5512345678", "443 123 45 67", "032180000118359719",
+    "55 12 34 56 78", "+525512345678", "(55)12345678", "josé@correo.mx", "032 180 00011835971 9", "GOMA-850312-AB1", "GOMA 850312 AB1",
+    "3782 822463 10005",
 ])
 def test_datos_mexicanos_se_tachan(dato):
     assert dato not in PIIFilter().scrub(f"dato: {dato}.").redacted_text
 
 
-@pytest.mark.parametrize("texto", ["Orden 2026-1234", "bomba de 1200 L a 15 bar", "del 10 2025 al 2026", "SKU AB-1234-5678"])
+@pytest.mark.parametrize("texto", ["Orden 2026-1234", "bomba de 1200 L a 15 bar", "del 10 2025 al 2026", "SKU AB-1234-5678", "clave ABC123456XYZ"])
 def test_lo_que_no_es_personal_se_queda(texto):
     assert PIIFilter().scrub(texto).redacted_text == texto
 
@@ -142,7 +144,28 @@ def test_la_pregunta_se_tacha_antes_de_todo():
     assert "ana@correo.mx" not in str(r.retrieve.call_args) + str(m.invoke.call_args)
 
 
+@pytest.mark.parametrize("cuerpo", [
+    {"metadata": {"ana@correo.mx": "x"}}, {"doc_id": "GOMA850312MDFRRN09"}, {"metadata": {"a": {"b": 1}}},
+])
+def test_datos_personales_en_nombres_se_rechazan_sin_repetirlos(almacen, cuerpo):
+    r = TestClient(app, headers=LLAVE).post("/v1/ingest", json={"content": "x", **cuerpo})
+    assert r.status_code == 422 and "ana@" not in r.text and "GOMA" not in r.text
+
+
+def test_telefono_como_numero_en_metadata_se_tacha(almacen):
+    TestClient(app, headers=LLAVE).post("/v1/ingest", json={"content": "x", "metadata": {"tel": 5512345678, "pag": 3, "ok": True}})
+    assert almacen.upsert.call_args[0][3] == {"tel": "[PHONE]", "pag": 3, "ok": True}
+
+
 # 4. Límite de uso y tamaño
+def test_el_limite_de_preguntas_es_uno_para_las_dos_rutas():
+    app.dependency_overrides[deps.get_retriever] = lambda: MagicMock(
+        retrieve=MagicMock(return_value=RetrievalResult([], [], True, 1.0, 0)))
+    c = TestClient(app, headers=LLAVE)
+    rutas = ["/v1/query", "/v1/query/stream"] * 31
+    assert [c.post(r, json={"query": "q"}).status_code for r in rutas] == [200] * 60 + [429] * 2
+
+
 def test_el_limite_se_aplica_por_persona(almacen):
     c = TestClient(app, headers=LLAVE)
     codigos = [c.post("/v1/ingest", json={"content": "x"}).status_code for _ in range(25)]
@@ -240,6 +263,73 @@ def test_el_error_no_publica_la_contrasena(almacen):
     assert r.status_code == 502 and "S3creta" not in r.text and "Folio" in r.text
 
 
+@pytest.mark.parametrize("ruta", ["/v1/query", "/v1/query/stream", "/v1/ingest"])
+@pytest.mark.parametrize("crudo", [
+    '{"query": 123, "content": 123}', '{"query": ["x"], "content": ["x"]}', "[" * 100_000,
+    '{"query": "\\ud800", "content": "\\ud800"}', '{"query": "x", "content": "x", "metadata": {"a": NaN}, "top_k": 99}', "", "null",
+])
+def test_basura_da_4xx_y_nunca_500(almacen, ruta, crudo):
+    app.dependency_overrides[deps.get_retriever] = lambda: buscador()
+    c = TestClient(app, headers={**LLAVE, "Content-Type": "application/json"}, raise_server_exceptions=False)
+    assert 400 <= c.post(ruta, content=crudo).status_code < 500
+
+
+def test_error_inesperado_da_folio():
+    app.dependency_overrides[deps.get_retriever] = lambda: 1 / 0
+    r = TestClient(app, headers=LLAVE, raise_server_exceptions=False).post("/v1/query", json={"query": "q"})
+    assert r.status_code == 500 and "Folio" in r.text
+
+
+def test_texto_especial_de_tokens_no_truena():
+    assert CostTracker().count_tokens("<|endoftext|>") > 0
+
+
+def test_llave_corta_no_se_imprime():
+    from config import Settings
+    with pytest.raises(ValueError) as e:
+        Settings(openai_api_key="x", postgres_url="x", api_keys={"secreta": {"user": "a", "tenant": "b"}})
+    assert "secreta" not in str(e.value)
+
+
+def test_toda_dependencia_externa_tiene_tiempo_maximo():
+    from cache.answer_cache import AnswerCache
+    with patch("ingestion.embedder.PGVector"), patch("ingestion.embedder.get_engine", MagicMock()):
+        from ingestion.embedder import EmbeddingPipeline
+        assert EmbeddingPipeline().embeddings.request_timeout == 10
+    assert rq._get_llm().request_timeout and rs._get_llm().request_timeout
+    assert AnswerCache("redis://x")._redis.connection_pool.connection_kwargs["socket_timeout"] == 1
+
+
+def test_cada_pieza_se_arma_una_sola_vez():
+    import threading
+    veces = []
+    pieza = deps.una_vez(lambda: (time.sleep(0.05), veces.append(1)))
+    hilos = [threading.Thread(target=pieza) for _ in range(8)]
+    [h.start() for h in hilos]
+    [h.join() for h in hilos]
+    assert veces == [1]
+
+
+def test_salud_contesta_aunque_una_revision_se_cuelgue():
+    with patch.dict(deps.REVISIONES, {"x": lambda: time.sleep(1.5)}, clear=True), patch.object(deps, "_SALUD_ESPERA", 0.2):
+        t = time.perf_counter()
+        r = TestClient(app).get("/health")
+        assert r.status_code == 503 and time.perf_counter() - t < 1.2
+
+
+def test_cache_exacta_y_por_espacio():
+    from cache.answer_cache import _key
+    assert _key("¿Cuánto pesa la BV-200?", "a") == _key("cuánto pesa la bv 200", "a")
+    distintas = [_key(q, e) for q, e in [("modelo A", "a"), ("modelo B", "a"), ("cubre", "a"), ("no cubre", "a"), ("modelo A", "b"), ("1.5", "a"), ("15", "a")]]
+    assert len(set(distintas)) == len(distintas)
+
+
+def test_versiones_fijas():
+    import pathlib
+    lineas = pathlib.Path("requirements.txt").read_text().splitlines()
+    assert {x.split("==")[0] for x in lineas if "==" in x} >= {"torch", "transformers", "sentence-transformers"}
+
+
 # 12. Respuesta en vivo
 def eventos(trozos, ev=None, falla=None):
     async def astream(*a, **k):
@@ -290,6 +380,16 @@ def test_top_k_se_respeta():
     r = buscador()
     preguntar(r, top_k=1)
     assert r.retrieve.call_args.kwargs["top_k"] == 1
+
+
+@pytest.mark.parametrize("respuesta,pasa", [
+    ("Pesa 18 kilos.", True), ("Cuesta $1,200.", True), ("Cuesta 1.200 pesos.", True), ("Abre a las 8.", True),
+    ("Pesa 25 kilos.", False), ("La BV-207 pesa 18 kilos.", False), ("Cuesta $12,000.", False),
+])
+def test_cifra_que_no_esta_en_los_documentos_no_pasa(respuesta, pasa):
+    ev, _ = evaluador(0.99)
+    ctx = ["La BV-200 pesa 18 kilos y cuesta $1,200. Horario: 08:00."]
+    assert ev.evaluate("¿Cuánto pesa la BV-200?", respuesta, ctx).is_faithful is pasa
 
 
 # 15. Encontrado al corregir: leía «neutral» como si fuera «respaldada»

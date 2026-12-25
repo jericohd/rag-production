@@ -1,0 +1,21 @@
+{
+  "notas": {
+    "encuentra": 1.0,
+    "contesta_bien": 0.9583333333333334,
+    "admite_no_saber": 0.875
+  },
+  "aprueba": true,
+  "fallos": [
+    {
+      "pregunta": "¿Con qué voltaje funciona la BV-500?",
+      "respuesta": "No encontré información suficiente para responder. Reformula la pregunta o consulta a una persona. · I couldn't find enough information to answer. Please rephra",
+      "encontro": true,
+      "respaldo": 0.1682
+    },
+    {
+      "pregunta": "¿Qué garantía tienen los tableros eléctricos?",
+      "respuesta": "El texto proporcionado no indica la garantía de los tableros eléctricos; solo menciona garantías para bombas centrífugas (24 meses) y sellos mecánicos (6 meses)",
+      "debia": "admitir que no sabe"
+    }
+  ]
+}

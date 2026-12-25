@@ -6,7 +6,7 @@ os.environ.update({
     "OPENAI_API_KEY": "test",
     "POSTGRES_URL": os.environ.get("TEST_POSTGRES_URL", "postgresql+psycopg://u:p@localhost:1/test"),
     "COLLECTION_NAME": "pruebas",
-    "REDIS_URL": os.environ.get("TEST_REDIS_URL", ""),
+    "REDIS_URL": "",  # test_e2e.py la enciende; las demás no deben tocar servicios
     "LANGFUSE_PUBLIC_KEY": "",
     "LANGFUSE_SECRET_KEY": "",
     "API_KEYS": json.dumps({

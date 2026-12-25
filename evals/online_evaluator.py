@@ -1,6 +1,8 @@
 """Revisa cada respuesta contra los documentos y manda el puntaje a Langfuse si está configurado."""
 from __future__ import annotations
 
+import re
+
 from evals.hallucination_detector import FaithfulnessResult, HallucinationDetector
 from observability.langfuse_client import get_langfuse_client
 from observability.logger import get_logger
@@ -10,6 +12,11 @@ logger = get_logger(__name__)
 _LANGFUSE_SCORE_NAME = "faithfulness"
 
 
+def _cifras(texto: str) -> set[str]:
+    sin_miles = re.sub(r"(?<=\d)[.,](?=\d{3}(?!\d))", "", texto)
+    return {n.lstrip("0") or "0" for n in re.findall(r"\d+", sin_miles)}
+
+
 class OnlineEvaluator:
     def __init__(self, detector: HallucinationDetector) -> None:
         self._detector = detector
@@ -17,7 +24,12 @@ class OnlineEvaluator:
     def evaluate(
         self, query: str, answer: str, contexts: list[str], trace_id: str | None = None
     ) -> FaithfulnessResult:
-        result = self._detector.check(answer=answer, contexts=contexts)
+        # Una cifra que no está en los documentos ni en la pregunta es inventada. El modelo solo dejaba pasar
+        # algunas («BV-207» por «BV-200»); esto no depende de él.
+        if _cifras(answer) - _cifras(" ".join([query, *contexts])):
+            result = FaithfulnessResult(is_faithful=False, score=0.0, checked_contexts=len(contexts))
+        else:
+            result = self._detector.check(answer=answer, contexts=contexts)
         logger.info(
             "online_eval_complete",
             query=query[:120],

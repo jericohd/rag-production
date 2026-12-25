@@ -12,20 +12,20 @@ isolation, PII redaction before storage, unsupported answers withheld, and an ev
 Auditamos este mismo repositorio el 19-dic-2026 (versión `19c4d07`): 207 pruebas pasaban y el sistema
 armado no contestaba ninguna pregunta. Salieron 14 hallazgos, 6 de ellos bloqueaban la salida. Al
 corregirlos apareció otro que la auditoría no vio: el verificador leía «neutral» como «respaldada», y sólo
-entendía inglés. Cada uno tiene ahora una prueba en [`tests/test_auditoria.py`](tests/test_auditoria.py)
-o en [`tests/test_e2e.py`](tests/test_e2e.py).
+entendía inglés. Después, un revisor independiente encontró 16 fallos más en la corrección. Las pruebas que
+lo vigilan están en [`tests/test_auditoria.py`](tests/test_auditoria.py) y [`tests/test_e2e.py`](tests/test_e2e.py).
 
 ## Qué hace · What it does
 
 | Paso | Cómo |
 |---|---|
 | Quién entra | Llave por persona en `X-API-Key`. La empresa sale de la llave, nunca de la petición. Permiso aparte para subir y borrar |
-| Subir | Tacha correo, teléfono, CURP, RFC, CLABE, tarjeta e IP; reemplaza por `doc_id` sin perder la versión anterior si algo falla |
+| Subir | Tacha correo, teléfono, CURP, RFC, CLABE, tarjeta e IP; reemplaza por `doc_id` en una transacción: o queda la nueva o sigue la anterior |
 | Buscar | Por significado (pgvector) y por palabra (BM25), y un reranker decide qué es relevante |
-| Contestar | Un verificador multilingüe compara la respuesta con los documentos. Sin respaldo, dice que no sabe |
+| Contestar | Toda cifra debe estar en los documentos y un verificador multilingüe compara el resto. Sin respaldo, `/v1/query` dice que no sabe |
 | Cuidar | Límite por persona, tamaño máximo, errores con folio, costo con el consumo que reporta el proveedor |
 | Vigilar | `/health` revisa base, buscador, verificador y modelo; trazas en Langfuse (opcional) |
-| Ahorrar | Caché semántico en Redis (opcional), separado por empresa y por versión de los documentos |
+| Ahorrar | Caché de preguntas repetidas en Redis (opcional), separada por empresa; se renueva cuando cambia un documento |
 
 ## Correr · Run
 
@@ -48,31 +48,33 @@ curl localhost:8000/v1/query -H "X-API-Key: $LLAVE" -H 'Content-Type: applicatio
 curl -X DELETE localhost:8000/v1/documents/garantias -H "X-API-Key: $LLAVE"
 ```
 
-`/v1/query/stream` responde en vivo (SSE); el formato está en [`api/routes/query_stream.py`](api/routes/query_stream.py).
+`/v1/query/stream` responde en vivo (SSE). El texto sale antes de verificarse: si al final llega
+`answer_ok: false`, tu pantalla debe retirarlo. El formato está en [`api/routes/query_stream.py`](api/routes/query_stream.py).
 
 ## Pruebas y evaluación · Tests and eval
 
 ```bash
-pytest -q                                      # sin red ni servicios
+pytest -q                                      # sin servicios ni llaves (la primera vez baja el vocabulario de tiktoken)
 TEST_POSTGRES_URL=postgresql+psycopg://... TEST_REDIS_URL=redis://... pytest -q   # además, el sistema armado
 RAG_KEY=$LLAVE python -m evals.run_eval        # 32 preguntas al sistema encendido; falla debajo del mínimo
 ```
 
-Medido el 25-dic-2026 en macOS con Postgres 16, 32 preguntas en español sobre una empresa ficticia,
-8 de ellas sin respuesta posible. Embeddings `all-MiniLM-L6-v2` y respuestas de Claude Haiku; dos corridas:
+Medido el 25-dic-2026 en macOS con Postgres 16: 32 preguntas en español sobre una empresa ficticia, 8 de
+ellas sin respuesta posible. Embeddings `all-MiniLM-L6-v2` y respuestas de Claude Haiku. Tres corridas
+([resultados completos](evals/resultados/)):
 
-| | Mínimo | Resultado |
-|---|---|---|
-| Encuentra el documento correcto | 90% | 100% · 100% |
-| Contesta con el dato correcto | 80% | 87.5% · 83.3% |
-| Admite que no sabe | 85% | 87.5% · 100% |
+| | Mínimo | Corridas | Con el verificador anterior |
+|---|---|---|---|
+| Encuentra el documento correcto | 90% | 100% · 100% · 100% | 100% |
+| Contesta con el dato correcto | 80% | 95.8% · 100% · 100% | 66.7% |
+| Admite que no sabe | 85% | 87.5% · 100% · 100% | 100% |
 
-Con el verificador anterior, que sólo entendía inglés, contestaba bien 25%.
+Las reglas del verificador se afinaron con estas mismas preguntas, así que con las tuyas espera menos y mídelo.
 
 ## Lo que todavía no hace · Limits
 
 - La evaluación no se ha corrido con los modelos de OpenAI que trae por omisión: hazlo antes de publicar, con tus preguntas.
-- El filtro de datos personales usa patrones: no reconoce nombres ni direcciones.
+- El filtro de datos personales usa patrones: no reconoce nombres ni direcciones, y tacha cualquier número de 10 dígitos seguidos.
 - El filtro de ataques es una primera barrera. La defensa es quién puede subir documentos y separar datos de instrucciones.
 - El verificador a veces rechaza respuestas correctas. Se ajusta con `FAITHFULNESS_THRESHOLD`, midiendo.
 - No incluye despliegue, respaldos ni prueba de penetración.

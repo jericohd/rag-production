@@ -35,7 +35,7 @@ def _get_llm() -> ChatOpenAI:
 
 # `def` y no `async def`: FastAPI la corre en un hilo y una pregunta lenta no detiene a las demás.
 @router.post("/query", response_model=QueryResponse)
-@limiter.limit(QUERY_LIMIT)
+@limiter.shared_limit(QUERY_LIMIT, scope="preguntas")
 def query_endpoint(
     request: Request,
     body: QueryRequest,
@@ -54,8 +54,8 @@ def _responder(body: QueryRequest, tenant: str, retriever: ProductionRetriever) 
 
     cache = get_cache() if body.top_k is None else None
     espacio = f"{tenant}|{get_store().marker(tenant)}" if cache else ""
-    if cache and (previa := cache.get(pregunta, espacio)).hit:
-        return QueryResponse(**{**previa.response, "cached": True, "cost_usd": 0.0})
+    if cache and (previa := cache.get(pregunta, espacio)):
+        return QueryResponse(**{**previa, "cached": True, "cost_usd": 0.0})
 
     r = retriever.retrieve(pregunta, trace_id=body.trace_id, tenant=tenant, top_k=body.top_k)
     if r.fallback:
@@ -85,5 +85,5 @@ def _responder(body: QueryRequest, tenant: str, retriever: ProductionRetriever) 
         faithfulness_warning=not fiel.is_faithful,
     )
     if cache and fiel.is_faithful:
-        cache.set(pregunta, salida.model_dump(), espacio)
+        cache.set(pregunta, espacio, salida.model_dump())
     return salida

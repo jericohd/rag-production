@@ -97,8 +97,8 @@ async def _event_stream(
 
 
 @router.post("/query/stream")
-@limiter.limit(QUERY_LIMIT)
-async def query_stream_endpoint(
+@limiter.shared_limit(QUERY_LIMIT, scope="preguntas")
+def query_stream_endpoint(
     request: Request,
     body: QueryRequest,
     quien: ApiKey = Depends(get_identity),

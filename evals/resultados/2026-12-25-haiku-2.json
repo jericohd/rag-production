@@ -1,0 +1,9 @@
+{
+  "notas": {
+    "encuentra": 1.0,
+    "contesta_bien": 1.0,
+    "admite_no_saber": 1.0
+  },
+  "aprueba": true,
+  "fallos": []
+}
