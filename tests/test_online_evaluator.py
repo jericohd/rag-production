@@ -5,7 +5,6 @@ tests run instantly without model downloads or network calls.
 """
 from __future__ import annotations
 
-import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -42,78 +41,8 @@ def evaluator():
     return OnlineEvaluator(detector=detector), detector
 
 
-@pytest.fixture
-def evaluator_raising():
-    """OnlineEvaluator whose detector always raises."""
-    from evals.online_evaluator import OnlineEvaluator
-    detector = MagicMock()
-    detector.check.side_effect = RuntimeError("model exploded")
-    return OnlineEvaluator(detector=detector)
 
-
-# ---------------------------------------------------------------------------
-# evaluate_async tests
-# ---------------------------------------------------------------------------
-
-class TestEvaluateAsync:
-    def test_returns_immediately(self, evaluator):
-        ev, detector = evaluator
-        start = time.perf_counter()
-        ev.evaluate_async(
-            query="What is RAG?",
-            answer="RAG stands for retrieval-augmented generation.",
-            contexts=["RAG combines retrieval with generation."],
-        )
-        elapsed = time.perf_counter() - start
-        # Should return in well under 1 second — not block on model inference
-        assert elapsed < 1.0
-
-    def test_returns_none(self, evaluator):
-        ev, _ = evaluator
-        result = ev.evaluate_async(
-            query="query",
-            answer="answer",
-            contexts=["context"],
-        )
-        assert result is None
-
-    def test_exception_does_not_propagate(self, evaluator_raising):
-        """Errors inside the background thread must never reach the caller."""
-        # Should complete without raising
-        evaluator_raising.evaluate_async(
-            query="query",
-            answer="answer that causes error",
-            contexts=["context"],
-        )
-        # Give the daemon thread a moment to run (and fail silently)
-        time.sleep(0.1)
-
-    def test_background_thread_eventually_calls_detector(self, evaluator):
-        ev, detector = evaluator
-        ev.evaluate_async(
-            query="What is RAG?",
-            answer="RAG is retrieval-augmented generation.",
-            contexts=["RAG combines retrieval with generation."],
-        )
-        # Wait briefly for the daemon thread to finish
-        time.sleep(0.2)
-        detector.check.assert_called_once()
-
-    def test_multiple_async_calls_non_blocking(self, evaluator):
-        """Firing multiple evaluate_async calls in quick succession should not block."""
-        ev, detector = evaluator
-        start = time.perf_counter()
-        for _ in range(5):
-            ev.evaluate_async(
-                query="query",
-                answer="answer",
-                contexts=["context"],
-            )
-        elapsed = time.perf_counter() - start
-        assert elapsed < 1.0
-
-
-class TestEvaluateAsyncWithLangfuse:
+class TestEvaluateWithLangfuse:
     """Score should be sent to Langfuse when trace_id is provided."""
 
     def test_langfuse_score_sent_when_trace_id_provided(self, evaluator):
@@ -125,13 +54,12 @@ class TestEvaluateAsyncWithLangfuse:
             "evals.online_evaluator.get_langfuse_client",
             return_value=mock_lf,
         ):
-            ev.evaluate_async(
+            ev.evaluate(
                 query="What is RAG?",
                 answer="RAG is retrieval-augmented generation.",
                 contexts=["RAG combines retrieval with generation."],
                 trace_id="trace-abc-123",
             )
-            time.sleep(0.2)
 
         mock_lf.score.assert_called_once()
         call_kwargs = mock_lf.score.call_args
@@ -146,13 +74,12 @@ class TestEvaluateAsyncWithLangfuse:
             "evals.online_evaluator.get_langfuse_client",
             return_value=mock_lf,
         ):
-            ev.evaluate_async(
+            ev.evaluate(
                 query="query",
                 answer="answer",
                 contexts=["context"],
                 trace_id=None,
             )
-            time.sleep(0.2)
 
         mock_lf.score.assert_not_called()
 
@@ -163,24 +90,23 @@ class TestEvaluateAsyncWithLangfuse:
             "evals.online_evaluator.get_langfuse_client",
             return_value=None,
         ):
-            ev.evaluate_async(
+            ev.evaluate(
                 query="query",
                 answer="answer",
                 contexts=["context"],
                 trace_id="some-trace",
             )
-            time.sleep(0.2)
         # No assertion needed — reaching here means no crash
 
 
 # ---------------------------------------------------------------------------
-# evaluate_sync tests
+# evaluate tests
 # ---------------------------------------------------------------------------
 
 class TestEvaluateSync:
     def test_returns_faithfulness_result(self, evaluator):
         ev, detector = evaluator
-        result = ev.evaluate_sync(
+        result = ev.evaluate(
             query="What is RAG?",
             answer="RAG is retrieval-augmented generation.",
             contexts=["RAG combines retrieval with generation."],
@@ -189,7 +115,7 @@ class TestEvaluateSync:
 
     def test_delegates_to_detector(self, evaluator):
         ev, detector = evaluator
-        ev.evaluate_sync(
+        ev.evaluate(
             query="query",
             answer="answer",
             contexts=["context one", "context two"],
@@ -197,6 +123,7 @@ class TestEvaluateSync:
         detector.check.assert_called_once_with(
             answer="answer",
             contexts=["context one", "context two"],
+            question="query",
         )
 
     def test_returns_correct_score(self, evaluator):
@@ -204,7 +131,7 @@ class TestEvaluateSync:
         expected = _make_faithful_result(score=0.77, is_faithful=True)
         detector.check.return_value = expected
 
-        result = ev.evaluate_sync(
+        result = ev.evaluate(
             query="query",
             answer="answer",
             contexts=["context"],
@@ -218,7 +145,7 @@ class TestEvaluateSync:
         unfaithful = _make_faithful_result(score=0.1, is_faithful=False)
         detector.check.return_value = unfaithful
 
-        result = ev.evaluate_sync(
+        result = ev.evaluate(
             query="query",
             answer="fabricated answer",
             contexts=["unrelated context"],

@@ -1,120 +1,104 @@
-"""Document versioning store — upsert and delete individual documents.
+"""Documentos con versión, separados por empresa (tenant).
 
-Each document is split into chunks and stored with its ``doc_id`` in the
-LangChain metadata dict.  Versioning is implemented as a delete-then-reingest
-pattern so callers never have to manage stale chunk IDs.
-
-Raw SQL via psycopg is used to query the pgvector table directly for
-``delete``, ``exists``, and ``list_docs`` operations that are not exposed by
-the LangChain PGVector abstraction.
+Subir otra vez el mismo ``doc_id`` lo reemplaza en una sola transacción: o queda la versión nueva
+completa, o sigue la anterior. Nunca ninguna, nunca las dos.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import json
+import uuid
 
-import psycopg
+from langchain.schema import Document
+from sqlalchemy import text
 
 from config import settings
+from db import get_engine
 from ingestion.chunker import DocumentChunker
 from ingestion.embedder import EmbeddingPipeline
 from observability.logger import get_logger
 
 logger = get_logger(__name__)
 
-# The column name used by langchain-postgres to store JSON metadata.
-_METADATA_COL = "cmetadata"
-# The LangChain collection table (langchain_pg_embedding by default).
-_TABLE = "langchain_pg_embedding"
+_MIOS = """
+    collection_id = (SELECT uuid FROM langchain_pg_collection WHERE name = :col)
+    AND cmetadata->>'tenant' = :tenant
+"""
+_COL = "(SELECT uuid FROM langchain_pg_collection WHERE name = :col)"
+_DOC = _MIOS + " AND cmetadata->>'doc_id' = :doc_id"
 
 
 class DocumentStore:
-    """Versioned document store built on top of pgvector.
-
-    Args:
-        connection_string: libpq-style DSN.  Defaults to
-            ``settings.postgres_url`` when *None*.
-    """
-
-    def __init__(self, connection_string: str | None = None) -> None:
-        self._dsn = connection_string or settings.postgres_url
-        self._conn: psycopg.Connection = psycopg.connect(self._dsn)
+    def __init__(self, embedder: EmbeddingPipeline | None = None, engine=None) -> None:
+        self._embedder = embedder or EmbeddingPipeline()
+        self._engine = engine or get_engine()
         self._chunker = DocumentChunker()
-        self._embedder = EmbeddingPipeline()
-        self._logger = logger
+        with self._engine.begin() as c:
+            c.execute(text("SELECT pg_advisory_xact_lock(7263002)"))  # varios procesos arrancando a la vez
+            c.execute(text("CREATE TABLE IF NOT EXISTS rag_cambios "
+                           "(col text, tenant text, n bigint NOT NULL, PRIMARY KEY (col, tenant))"))
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
-    def upsert(
-        self,
-        doc_id: str,
-        content: str,
-        metadata: dict | None = None,
-    ) -> list[str]:
-        """Replace all chunks for *doc_id* with freshly-ingested ones.
-
-        Steps:
-        1. Delete existing chunks for *doc_id* (idempotent if none exist).
-        2. Chunk, embed, and store *content* with ``doc_id`` injected into
-           each chunk's metadata.
-
-        Returns:
-            List of new chunk UUIDs assigned by the vector store.
-        """
-        self.delete(doc_id)
-
-        base_meta = dict(metadata or {})
-        base_meta["doc_id"] = doc_id
-
-        chunks = self._chunker.chunk_text(content, metadata=base_meta)
-        if not chunks:
-            self._logger.warning("document_store_upsert_no_chunks", doc_id=doc_id)
+    def upsert(self, tenant: str, doc_id: str, content: str, metadata: dict | None = None) -> list[str]:
+        # tenant y doc_id van al final: quien sube no puede cambiarlos desde metadata.
+        meta = {**(metadata or {}), "tenant": tenant, "doc_id": doc_id}
+        textos = [c.page_content for c in self._chunker.chunk_text(content)]
+        if not textos:
             return []
-
-        ids = self._embedder.ingest(chunks)
-        self._logger.info(
-            "document_store_upserted",
-            doc_id=doc_id,
-            chunks=len(chunks),
-        )
-        return ids
-
-    def delete(self, doc_id: str) -> int:
-        """Remove all chunks whose metadata contains ``doc_id``.
-
-        Returns:
-            Number of rows deleted (0 if *doc_id* was never indexed).
-        """
-        with self._conn.cursor() as cur:
-            cur.execute(
-                f"DELETE FROM {_TABLE} WHERE {_METADATA_COL}->>'doc_id' = %s",
-                (doc_id,),
+        vectores = self._embedder.embeddings.embed_documents(textos)  # lo lento y falible, antes de tocar la base
+        filas = [
+            {"id": str(uuid.uuid4()), "col": settings.collection_name, "e": json.dumps(v), "d": t, "m": json.dumps(meta)}
+            for t, v in zip(textos, vectores, strict=True)
+        ]
+        with self._engine.begin() as c:
+            self._formarse(c, tenant, doc_id)
+            c.execute(text(f"DELETE FROM langchain_pg_embedding WHERE {_DOC}"), self._params(tenant, doc_id))
+            c.execute(
+                text(
+                    "INSERT INTO langchain_pg_embedding (id, collection_id, embedding, document, cmetadata) "
+                    f"VALUES (:id, {_COL}, CAST(:e AS vector), :d, CAST(:m AS jsonb))"
+                ),
+                filas,
             )
-            count: int = cur.rowcount
-        self._conn.commit()
-        self._logger.info("document_store_deleted", doc_id=doc_id, count=count)
-        return count
+            self._marcar_cambio(c, tenant)
+        logger.info("document_upserted", tenant=tenant, doc_id=doc_id, chunks=len(filas))
+        return [f["id"] for f in filas]
 
-    def list_docs(self) -> list[str]:
-        """Return the distinct ``doc_id`` values currently indexed."""
-        with self._conn.cursor() as cur:
-            cur.execute(
-                f"SELECT DISTINCT {_METADATA_COL}->>'doc_id' AS doc_id "
-                f"FROM {_TABLE} "
-                f"WHERE {_METADATA_COL}->>'doc_id' IS NOT NULL"
-            )
-            rows = cur.fetchall()
-        return [row[0] for row in rows]
+    def delete(self, tenant: str, doc_id: str) -> int:
+        with self._engine.begin() as c:
+            self._formarse(c, tenant, doc_id)
+            n = c.execute(
+                text(f"DELETE FROM langchain_pg_embedding WHERE {_DOC}"), self._params(tenant, doc_id)
+            ).rowcount
+            if n:
+                self._marcar_cambio(c, tenant)
+        logger.info("document_deleted", tenant=tenant, doc_id=doc_id, chunks=n)
+        return n
 
-    def exists(self, doc_id: str) -> bool:
-        """Return ``True`` if at least one chunk for *doc_id* is indexed."""
-        with self._conn.cursor() as cur:
-            cur.execute(
-                f"SELECT COUNT(*) FROM {_TABLE} "
-                f"WHERE {_METADATA_COL}->>'doc_id' = %s",
-                (doc_id,),
+    def marker(self, tenant: str) -> int:
+        """Número que sólo sube cuando la empresa cambia sus documentos: lo guardado con uno viejo nunca vuelve a servir."""
+        with self._engine.connect() as c:
+            return c.execute(text("SELECT n FROM rag_cambios WHERE col = :col AND tenant = :tenant"),
+                             self._params(tenant)).scalar() or 0
+
+    def _marcar_cambio(self, c, tenant: str) -> None:
+        # Va al final de la transacción para no detener a otras subidas de la misma empresa mientras tanto.
+        c.execute(text("INSERT INTO rag_cambios VALUES (:col, :tenant, 1) "
+                       "ON CONFLICT (col, tenant) DO UPDATE SET n = rag_cambios.n + 1"), self._params(tenant))
+
+    def load(self, tenant: str) -> list[Document]:
+        with self._engine.connect() as c:
+            filas = c.execute(
+                text(f"SELECT document, cmetadata FROM langchain_pg_embedding WHERE {_MIOS} ORDER BY id"),
+                self._params(tenant),
             )
-            row = cur.fetchone()
-        return (row[0] if row else 0) > 0
+            return [Document(page_content=d, metadata=m) for d, m in filas]
+
+    @staticmethod
+    def _formarse(c, tenant: str, doc_id: str) -> None:
+        """Un candado por documento: subir y borrar a la vez se forman, y gana el último."""
+        c.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": json.dumps([tenant, doc_id])})
+
+    @staticmethod
+    def _params(tenant: str, doc_id: str | None = None) -> dict:
+        p = {"col": settings.collection_name, "tenant": tenant}
+        return p if doc_id is None else {**p, "doc_id": doc_id}

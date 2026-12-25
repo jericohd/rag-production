@@ -13,7 +13,9 @@ from langchain.schema import Document
 
 from api.main import app
 from api.routes.query_stream import _get_retriever
+from evals.hallucination_detector import FaithfulnessResult
 from retrieval.retriever import ProductionRetriever, RetrievalResult
+from tests.conftest import LLAVE
 
 
 # ---------------------------------------------------------------------------
@@ -71,14 +73,18 @@ def streaming_client_ok():
         for token in ["RAG ", "is ", "great."]:
             chunk = MagicMock()
             chunk.content = token
+            chunk.usage_metadata = None
             yield chunk
 
     mock_llm = MagicMock()
     mock_llm.astream = _fake_astream
 
     app.dependency_overrides[_get_retriever] = lambda: retriever
-    with patch("api.routes.query_stream._get_llm", return_value=mock_llm):
-        yield TestClient(app)
+    fiel = MagicMock()
+    fiel.evaluate.return_value = FaithfulnessResult(True, 0.9, 1)
+    with patch("api.routes.query_stream._get_llm", return_value=mock_llm), \
+         patch("api.routes.query_stream._get_online_evaluator", return_value=fiel):
+        yield TestClient(app, headers=LLAVE)
     app.dependency_overrides.clear()
 
 
@@ -86,7 +92,7 @@ def streaming_client_ok():
 def streaming_client_fallback():
     retriever = _make_fallback_retriever()
     app.dependency_overrides[_get_retriever] = lambda: retriever
-    yield TestClient(app)
+    yield TestClient(app, headers=LLAVE)
     app.dependency_overrides.clear()
 
 

@@ -1,20 +1,26 @@
 from functools import lru_cache
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from langchain_openai import ChatOpenAI
-from langchain.schema import HumanMessage, SystemMessage
 
-from api.schemas import QueryRequest, QueryResponse, SourceDoc
-from config import settings
-from evals.hallucination_detector import HallucinationDetector
-from evals.online_evaluator import OnlineEvaluator
-from observability.cost_tracker import CostTracker
-from observability.langfuse_client import get_langfuse_client, observe
+from api.deps import (
+    build_messages,
+    build_sources,
+    folio,
+    get_cache,
+    get_cost_tracker as _get_cost_tracker,
+    get_identity,
+    get_online_evaluator as _get_online_evaluator,
+    get_retriever as _get_retriever,
+    get_store,
+    scrub,
+)
+from api.middleware.rate_limit import QUERY_LIMIT, limiter
+from api.schemas import QueryRequest, QueryResponse
+from config import ApiKey, settings
 from retrieval.retriever import FALLBACK_ANSWER, ProductionRetriever
 
 router = APIRouter()
-
-_MAX_SOURCE_CONTENT_LEN = 500
 
 
 @lru_cache(maxsize=1)
@@ -27,102 +33,57 @@ def _get_llm() -> ChatOpenAI:
     )
 
 
-@lru_cache(maxsize=1)
-def _get_cost_tracker() -> CostTracker:
-    return CostTracker()
-
-
-@lru_cache(maxsize=1)
-def _get_online_evaluator() -> OnlineEvaluator:
-    detector = HallucinationDetector(
-        model=settings.nli_model,
-        threshold=settings.faithfulness_threshold,
-    )
-    return OnlineEvaluator(detector=detector)
-
-
-# Dependency: se inyecta al arrancar con app.dependency_overrides.
-# Va antes de la ruta: Depends() evalúa el nombre al definir la función.
-def _get_retriever() -> ProductionRetriever:  # pragma: no cover
-    raise NotImplementedError("Retriever must be injected via app.dependency_overrides")
-
-
+# `def` y no `async def`: FastAPI la corre en un hilo y una pregunta lenta no detiene a las demás.
 @router.post("/query", response_model=QueryResponse)
-async def query_endpoint(
-    request: QueryRequest,
+@limiter.shared_limit(QUERY_LIMIT, scope="preguntas")
+def query_endpoint(
+    request: Request,
+    body: QueryRequest,
+    quien: ApiKey = Depends(get_identity),
     retriever: ProductionRetriever = Depends(_get_retriever),
 ) -> QueryResponse:
-    result = retriever.retrieve(request.query, trace_id=request.trace_id)
-
-    if result.fallback:
-        return QueryResponse(
-            answer=FALLBACK_ANSWER,
-            sources=[],
-            fallback=True,
-            latency_ms=result.latency_ms,
-            docs_pre_rerank=0,
-        )
-
-    context = "\n\n".join(doc.page_content for doc in result.documents)
-
     try:
-        messages = [
-            SystemMessage(
-                content=(
-                    "You are a helpful assistant. Answer the user's question using "
-                    "ONLY the provided context. If the context does not contain enough "
-                    "information, say so explicitly."
-                )
-            ),
-            HumanMessage(content=f"Context:\n{context}\n\nQuestion: {request.query}"),
-        ]
-        response = _get_llm().invoke(messages)
-        answer = response.content
-        completion_tokens = getattr(response, "usage_metadata", {}).get("output_tokens")
+        return _responder(body, quien.tenant, retriever)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"LLM error: {exc}") from exc
+        raise HTTPException(status_code=502, detail=folio("query_failed", exc)) from None
 
-    contexts = [doc.page_content for doc in result.documents]
 
-    # Cost tracking (synchronous, cheap — pure token counting)
-    cost = _get_cost_tracker().calculate(
-        query=request.query,
-        contexts=contexts,
-        answer=answer,
-        completion_tokens=completion_tokens,
-    )
+def _responder(body: QueryRequest, tenant: str, retriever: ProductionRetriever) -> QueryResponse:
+    # Desde aquí los datos personales ya no están: ni en registros, ni en trazas, ni con el proveedor.
+    pregunta = scrub(body.query)
 
-    # Hallucination check fires async in background — non-blocking
-    _get_online_evaluator().evaluate_async(
-        query=request.query,
-        answer=answer,
-        contexts=contexts,
-        trace_id=request.trace_id,
-    )
+    cache = get_cache() if body.top_k is None else None
+    espacio = f"{tenant}|{get_store().marker(tenant)}" if cache else ""
+    if cache and (previa := cache.get(pregunta, espacio)):
+        return QueryResponse(**{**previa, "cached": True, "cost_usd": 0.0})
 
-    # Synchronous faithfulness check for the response flag
-    faithfulness = _get_online_evaluator().evaluate_sync(
-        query=request.query,
-        answer=answer,
-        contexts=contexts,
-    )
-
-    sources = [
-        SourceDoc(
-            content=doc.page_content[:_MAX_SOURCE_CONTENT_LEN],
-            metadata=doc.metadata,
-            score=round(score, 4),
+    r = retriever.retrieve(pregunta, trace_id=body.trace_id, tenant=tenant, top_k=body.top_k)
+    if r.fallback:
+        return QueryResponse(
+            answer=FALLBACK_ANSWER, sources=[], fallback=True,
+            latency_ms=r.latency_ms, docs_pre_rerank=r.docs_pre_rerank,
         )
-        for doc, score in zip(result.documents, result.scores)
-    ]
 
-    return QueryResponse(
-        answer=answer,
-        sources=sources,
-        fallback=False,
-        latency_ms=result.latency_ms,
-        docs_pre_rerank=result.docs_pre_rerank,
-        cost_usd=round(cost.total_usd, 6),
-        faithfulness_score=round(faithfulness.score, 4),
-        faithfulness_warning=not faithfulness.is_faithful,
+    respuesta = _get_llm().invoke(build_messages(pregunta, r.documents))
+    contextos = [d.page_content for d in r.documents]
+    fiel = _get_online_evaluator().evaluate(pregunta, respuesta.content, contextos, body.trace_id)
+    uso = getattr(respuesta, "usage_metadata", None) or {}
+    costo = _get_cost_tracker().calculate(
+        query=pregunta, contexts=contextos, answer=respuesta.content,
+        prompt_tokens=uso.get("input_tokens"), completion_tokens=uso.get("output_tokens"),
     )
+
+    salida = QueryResponse(
+        # Sin respaldo en los documentos no se entrega: se dice que no se sabe.
+        answer=respuesta.content if fiel.is_faithful else FALLBACK_ANSWER,
+        sources=build_sources(r.documents, r.scores),
+        fallback=not fiel.is_faithful,
+        latency_ms=r.latency_ms,
+        docs_pre_rerank=r.docs_pre_rerank,
+        cost_usd=None if costo.total_usd is None else round(costo.total_usd, 6),
+        faithfulness_score=round(fiel.score, 4),
+        faithfulness_warning=not fiel.is_faithful,
+    )
+    if cache and fiel.is_faithful:
+        cache.set(pregunta, espacio, salida.model_dump())
+    return salida

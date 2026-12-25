@@ -1,0 +1,28 @@
+{
+  "notas": {
+    "encuentra": 1.0,
+    "contesta_bien": 0.875,
+    "admite_no_saber": 1.0
+  },
+  "aprueba": true,
+  "fallos": [
+    {
+      "pregunta": "¿En cuánto tiempo entregan en la zona metropolitana?",
+      "respuesta": "No encontré información suficiente para responder. Reformula la pregunta o consulta a una persona. · I couldn't find enough information to answer. Please rephra",
+      "encontro": true,
+      "respaldo": 0.3796
+    },
+    {
+      "pregunta": "¿A cuántos días pagan los clientes con crédito?",
+      "respuesta": "No encontré información suficiente para responder. Reformula la pregunta o consulta a una persona. · I couldn't find enough information to answer. Please rephra",
+      "encontro": true,
+      "respaldo": 0.8969
+    },
+    {
+      "pregunta": "¿Cuánto cuesta una visita técnica?",
+      "respuesta": "No encontré información suficiente para responder. Reformula la pregunta o consulta a una persona. · I couldn't find enough information to answer. Please rephra",
+      "encontro": true,
+      "respaldo": 0.897
+    }
+  ]
+}

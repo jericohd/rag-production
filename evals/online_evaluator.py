@@ -1,139 +1,59 @@
-"""Async, non-blocking per-query faithfulness scoring.
-
-``OnlineEvaluator.evaluate_async`` fires a daemon thread after the HTTP
-response has been sent so that model inference never adds latency to the
-request path.  All exceptions inside the background thread are caught and
-logged — they must never crash the caller.
-
-Langfuse scores are sent when a ``trace_id`` is provided and a Langfuse
-client is configured.
-"""
+"""Revisa cada respuesta contra los documentos y manda el puntaje a Langfuse si está configurado."""
 from __future__ import annotations
 
-import threading
-from typing import TYPE_CHECKING
+import re
 
 from evals.hallucination_detector import FaithfulnessResult, HallucinationDetector
 from observability.langfuse_client import get_langfuse_client
 from observability.logger import get_logger
-
-if TYPE_CHECKING:
-    pass  # kept for future type-only imports
 
 logger = get_logger(__name__)
 
 _LANGFUSE_SCORE_NAME = "faithfulness"
 
 
+_PALABRAS = dict(zip(
+    "un una uno dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte treinta cuarenta cincuenta "
+    "sesenta cien enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre "
+    "one two three four five six seven eight nine ten eleven twelve".split(),
+    [1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20, 30, 40, 50, 60, 100, *range(1, 13), *range(1, 13)],
+))
+
+
+def _cifras(texto: str) -> set[float]:
+    """Números del texto: 1,200 = 1.200 = 1 200 = 1,200.00; 50 mil = 50000; 08 = 8."""
+    t = re.sub(r"(?m)^\s*\d+[.)]\s", "", texto)  # numeración de una lista
+    t = re.sub(r"(?<=\d)[., ](?=\d{3}(?!\d))", "", t).replace(",", ".")
+    return {float(n) * (1000 if mil else 1) for n, mil in re.findall(r"(\d+(?:\.\d+)?)(\s*mil\b)?", t)}
+
+
+def _permitidas(texto: str) -> set[float]:
+    n = _cifras(texto) | {float(_PALABRAS[p]) for p in re.findall(r"[a-z]+", texto.lower()) if p in _PALABRAS}
+    return n | {x - 12 for x in n if 13 <= x <= 23}  # 18:00 = 6 p. m.
+
+
 class OnlineEvaluator:
-    """Fire-and-forget faithfulness evaluator for production query paths.
-
-    Args:
-        detector: A :class:`~evals.hallucination_detector.HallucinationDetector`
-                  instance used to perform the NLI check.
-    """
-
     def __init__(self, detector: HallucinationDetector) -> None:
         self._detector = detector
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
-    def evaluate_async(
-        self,
-        query: str,
-        answer: str,
-        contexts: list[str],
-        trace_id: str | None = None,
-    ) -> None:
-        """Schedule a faithfulness check in a background daemon thread.
-
-        Returns immediately — the caller's request latency is unaffected.
-        Any exception raised inside the thread is swallowed and logged so
-        that production traffic is never disrupted.
-
-        Args:
-            query:    The original user query (logged for observability).
-            answer:   The LLM-generated answer to evaluate.
-            contexts: Retrieved passages that were used to produce *answer*.
-            trace_id: Optional Langfuse trace identifier.  When provided,
-                      the faithfulness score is recorded as a Langfuse score
-                      linked to this trace.
-        """
-        thread = threading.Thread(
-            target=self._run,
-            args=(query, answer, contexts, trace_id),
-            daemon=True,
-            name=f"online-eval-{trace_id or 'no-trace'}",
-        )
-        thread.start()
-        logger.debug(
-            "online_eval_dispatched",
-            trace_id=trace_id,
-            thread=thread.name,
-        )
-
-    def evaluate_sync(
-        self,
-        query: str,
-        answer: str,
-        contexts: list[str],
+    def evaluate(
+        self, query: str, answer: str, contexts: list[str], trace_id: str | None = None
     ) -> FaithfulnessResult:
-        """Synchronous faithfulness check — intended for testing and scripts.
-
-        Args:
-            query:    The original user query (logged for observability).
-            answer:   The LLM-generated answer to evaluate.
-            contexts: Retrieved passages that were used to produce *answer*.
-
-        Returns:
-            :class:`~evals.hallucination_detector.FaithfulnessResult`
-        """
-        logger.debug("online_eval_sync_start", query=query[:120])
-        result = self._detector.check(answer=answer, contexts=contexts)
+        # Una cifra que no está en los documentos ni en la pregunta es inventada. El modelo solo dejaba pasar
+        # algunas («BV-207» por «BV-200»); esto no depende de él.
+        if _cifras(answer) - _permitidas("\n".join([query, *contexts])):
+            result = FaithfulnessResult(is_faithful=False, score=0.0, checked_contexts=len(contexts))
+        else:
+            result = self._detector.check(answer=answer, contexts=contexts, question=query)
         logger.info(
-            "online_eval_sync_complete",
+            "online_eval_complete",
             query=query[:120],
             is_faithful=result.is_faithful,
             score=round(result.score, 4),
         )
+        if trace_id is not None:
+            self._send_langfuse_score(trace_id=trace_id, score=result.score)
         return result
-
-    # ------------------------------------------------------------------
-    # Private helpers
-    # ------------------------------------------------------------------
-
-    def _run(
-        self,
-        query: str,
-        answer: str,
-        contexts: list[str],
-        trace_id: str | None,
-    ) -> None:
-        """Target function executed inside the daemon thread."""
-        try:
-            result = self._detector.check(answer=answer, contexts=contexts)
-
-            logger.info(
-                "online_eval_complete",
-                trace_id=trace_id,
-                query=query[:120],
-                is_faithful=result.is_faithful,
-                score=round(result.score, 4),
-                checked_contexts=result.checked_contexts,
-            )
-
-            if trace_id is not None:
-                self._send_langfuse_score(trace_id=trace_id, score=result.score)
-
-        except Exception as exc:  # noqa: BLE001 — swallow intentionally
-            logger.warning(
-                "online_eval_error",
-                trace_id=trace_id,
-                error=str(exc),
-                exc_info=True,
-            )
 
     def _send_langfuse_score(self, trace_id: str, score: float) -> None:
         """Push the faithfulness score to Langfuse; silently skips if unavailable."""
