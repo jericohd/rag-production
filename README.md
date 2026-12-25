@@ -82,4 +82,4 @@ corridas. Parte de estas preguntas sirvió para afinarlo, así que con las tuyas
   tus casos: `python -m evals.calibrar`. Para salud, dinero o temas legales, que una persona revise.
 - No incluye despliegue, respaldos ni prueba de penetración.
 
-Hecho por Jerico Hernández · Jerico Labs.
+Licencia [MIT](LICENSE). Hecho por Jerico Hernández · Jerico Labs.
