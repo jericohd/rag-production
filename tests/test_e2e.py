@@ -153,6 +153,34 @@ def test_subidas_a_la_vez_dejan_una_sola_version(app, ana):
     assert len(preguntar(ana, "How long does the warranty of the pump last?")["sources"]) == 1
 
 
+def test_borrar_durante_un_reemplazo_espera_y_borra(ana):
+    from db import get_engine
+    from ingestion.document_store import DocumentStore
+    subir(ana, MANUAL, "manual")
+    codigos = []
+    borra = threading.Thread(target=lambda: codigos.append(ana.delete("/v1/documents/manual").status_code))
+    with get_engine().begin() as c:  # un reemplazo a medias: ya quitó la versión vieja y aún no termina
+        DocumentStore._formarse(c, "acme", "manual")
+        fila = c.execute(text("DELETE FROM langchain_pg_embedding WHERE cmetadata->>'doc_id' = 'manual' "
+                              "RETURNING collection_id, embedding::text, document, cmetadata::text")).one()
+        borra.start()
+        borra.join(0.5)
+        c.execute(text("INSERT INTO langchain_pg_embedding (id, collection_id, embedding, document, cmetadata) "
+                       "VALUES ('nuevo', :a, CAST(:b AS vector), :c, CAST(:d AS jsonb))"), dict(zip("abcd", fila)))
+    borra.join()
+    assert codigos == [200] and preguntar(ana, "How long does the warranty of the pump last?")["fallback"]
+
+
+@pytest.mark.parametrize("falsa", ["24 meses.", "El sello mecánico tiene garantía de 24 meses.", "Tiene garantía de 7 meses."])
+def test_respuesta_falsa_con_verificador_real_no_se_entrega(ana, falsa):
+    from evals.dataset import DOCUMENTOS
+    subir(ana, DOCUMENTOS["garantias"], "garantias")
+    with patch("tests.openai_falso.Falso.contestar", staticmethod(lambda *a: falsa)):
+        assert preguntar(ana, "¿Qué garantía tiene el sello mecánico?")["fallback"]
+    with patch("tests.openai_falso.Falso.contestar", staticmethod(lambda *a: "El sello mecánico tiene garantía de 6 meses.")):
+        assert "6 meses" in preguntar(ana, "¿Qué garantía tiene el sello mecánico?")["answer"]
+
+
 def test_preguntas_a_la_vez(ana):
     subir(ana, MANUAL, "manual")
     malas = []

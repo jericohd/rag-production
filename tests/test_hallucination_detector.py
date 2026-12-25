@@ -158,11 +158,10 @@ class TestMaxAcrossContexts:
     def test_returns_max_not_average(self, detector_with_mock):
         detector, mock_model = detector_with_mock
         # Two contexts: one strongly entails, one contradicts.
-        # predict is called once per context pair → side_effect with list.
         high_entailment = _logits(-5.0, -5.0, 5.0)   # softmax ≈ 0.9999
         low_entailment = _logits(5.0, -5.0, -5.0)     # softmax ≈ 0.0001
 
-        mock_model.predict.side_effect = [high_entailment, low_entailment]
+        mock_model.predict.return_value = np.vstack([high_entailment, low_entailment])
 
         result = detector.check(
             answer="Paris is the capital of France.",
@@ -177,10 +176,10 @@ class TestMaxAcrossContexts:
 
     def test_checked_contexts_matches_input(self, detector_with_mock):
         detector, mock_model = detector_with_mock
-        mock_model.predict.side_effect = [
+        mock_model.predict.return_value = np.vstack([
             _logits(-5.0, -5.0, 5.0),
             _logits(5.0, -5.0, -5.0),
-        ]
+        ])
 
         result = detector.check(
             answer="Some answer.",
@@ -250,3 +249,13 @@ class TestThresholdControl:
             result = detector.check("answer", ["context"])
             # entailment class dominates → should cross 0.5
             assert result.is_faithful is True
+
+
+class TestAnswersTheQuestion:
+    """Un dato que existe en el documento pero contesta otra pregunta no pasa."""
+
+    @pytest.mark.parametrize("contesta,pasa", [(5.0, True), (-5.0, False)])
+    def test_needs_both(self, detector_with_mock, contesta, pasa):
+        detector, mock_model = detector_with_mock
+        mock_model.predict.return_value = np.vstack([_logits(-5.0, -5.0, 5.0), _logits(-5.0, 0.0, contesta)])
+        assert detector.check("24 meses.", ["ctx"], question="¿Garantía del sello?").is_faithful is pasa

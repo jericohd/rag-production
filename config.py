@@ -66,7 +66,7 @@ class Settings(BaseSettings):
 
     # Hallucination detection. Multilingüe: el anterior sólo entendía inglés y rechazaba respuestas correctas en español.
     nli_model: str = "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
-    faithfulness_threshold: float = 0.5
+    faithfulness_threshold: float = 0.9
 
 
 settings = Settings()

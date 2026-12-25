@@ -12,7 +12,7 @@ isolation, PII redaction before storage, unsupported answers withheld, and an ev
 Auditamos este mismo repositorio el 19-dic-2026 (versión `19c4d07`): 207 pruebas pasaban y el sistema
 armado no contestaba ninguna pregunta. Salieron 14 hallazgos, 6 de ellos bloqueaban la salida. Al
 corregirlos apareció otro que la auditoría no vio: el verificador leía «neutral» como «respaldada», y sólo
-entendía inglés. Después, un revisor independiente encontró 16 fallos más en la corrección. Las pruebas que
+entendía inglés. Después, dos revisiones independientes encontraron más fallos en la propia corrección. Las pruebas que
 lo vigilan están en [`tests/test_auditoria.py`](tests/test_auditoria.py) y [`tests/test_e2e.py`](tests/test_e2e.py).
 
 ## Qué hace · What it does
@@ -22,9 +22,9 @@ lo vigilan están en [`tests/test_auditoria.py`](tests/test_auditoria.py) y [`te
 | Quién entra | Llave por persona en `X-API-Key`. La empresa sale de la llave, nunca de la petición. Permiso aparte para subir y borrar |
 | Subir | Tacha correo, teléfono, CURP, RFC, CLABE, tarjeta e IP; reemplaza por `doc_id` en una transacción: o queda la nueva o sigue la anterior |
 | Buscar | Por significado (pgvector) y por palabra (BM25), y un reranker decide qué es relevante |
-| Contestar | Toda cifra debe estar en los documentos y un verificador multilingüe compara el resto. Sin respaldo, `/v1/query` dice que no sabe |
+| Contestar | Toda cifra debe estar en los documentos y un verificador multilingüe revisa que la respuesta tenga respaldo y conteste esa pregunta. Sin respaldo, `/v1/query` dice que no sabe |
 | Cuidar | Límite por persona, tamaño máximo, errores con folio, costo con el consumo que reporta el proveedor |
-| Vigilar | `/health` revisa base, buscador, verificador y modelo; trazas en Langfuse (opcional) |
+| Vigilar | `/health` revisa base, buscador, verificador y modelo; trazas en Langfuse (opcional, para peticiones con `trace_id`) |
 | Ahorrar | Caché de preguntas repetidas en Redis (opcional), separada por empresa; se renueva cuando cambia un documento |
 
 ## Correr · Run
@@ -63,20 +63,23 @@ Medido el 25-dic-2026 en macOS con Postgres 16: 32 preguntas en español sobre u
 ellas sin respuesta posible. Embeddings `all-MiniLM-L6-v2` y respuestas de Claude Haiku. Tres corridas
 ([resultados completos](evals/resultados/)):
 
-| | Mínimo | Corridas | Con el verificador anterior |
-|---|---|---|---|
-| Encuentra el documento correcto | 90% | 100% · 100% · 100% | 100% |
-| Contesta con el dato correcto | 80% | 95.8% · 100% · 100% | 66.7% |
-| Admite que no sabe | 85% | 87.5% · 100% · 100% | 100% |
+| | Mínimo | Resultado de cada corrida |
+|---|---|---|
+| Encuentra el documento correcto | 90% | 100% · 100% · 100% |
+| Contesta con el dato correcto | 80% | 87.5% · 87.5% · 87.5% |
+| Admite que no sabe | 85% | 100% · 100% · 100% |
 
-Las reglas del verificador se afinaron con estas mismas preguntas, así que con las tuyas espera menos y mídelo.
+Lo que falló fueron silencios: respuestas correctas que el verificador retuvo. No entregó ningún dato falso en estas
+corridas. Parte de estas preguntas sirvió para afinarlo, así que con las tuyas mídelo de nuevo.
 
 ## Lo que todavía no hace · Limits
 
 - La evaluación no se ha corrido con los modelos de OpenAI que trae por omisión: hazlo antes de publicar, con tus preguntas.
 - El filtro de datos personales usa patrones: no reconoce nombres ni direcciones, y tacha cualquier número de 10 dígitos seguidos.
 - El filtro de ataques es una primera barrera. La defensa es quién puede subir documentos y separar datos de instrucciones.
-- El verificador a veces rechaza respuestas correctas. Se ajusta con `FAITHFULNESS_THRESHOLD`, midiendo.
+- El verificador es un modelo chico y se equivoca en los dos sentidos. Con 76 casos difíciles
+  ([`evals/calibracion.json`](evals/calibracion.json)) entrega 5 de 28 respuestas falsas y retiene 10 de 48 correctas. Mídelo con
+  tus casos: `python -m evals.calibrar`. Para salud, dinero o temas legales, que una persona revise.
 - No incluye despliegue, respaldos ni prueba de penetración.
 
 Hecho por Jerico Hernández · Jerico Labs.
