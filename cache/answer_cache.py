@@ -1,4 +1,4 @@
-"""Respuestas repetidas en Redis. Sólo acierta con la misma pregunta, salvo mayúsculas, espacios y signos de los extremos.
+"""Respuestas repetidas en Redis. Sólo acierta con la misma pregunta, salvo espacios y signos de interrogación.
 
 Antes comparaba por parecido y confundía «modelo A» con «modelo B» (0.977) y «cubre» con «no cubre»
 (0.983): una respuesta equivocada cuesta más que volver a preguntar. Si Redis falla, no hay caché y ya.
@@ -35,6 +35,6 @@ class AnswerCache:
 
 
 def _key(query: str, space: str) -> str:
-    """`space` = empresa + huella de sus documentos: si algo cambia, lo viejo ya no se encuentra."""
-    igual = " ".join(query.casefold().split()).strip("¿?¡!. ")  # los símbolos de en medio importan: C++ no es C#
+    """`space` = empresa + número de cambios en sus documentos: si algo cambia, lo viejo ya no se encuentra."""
+    igual = " ".join(query.split()).strip("¿? ")  # lo demás importa: C++ no es C#, ni 5 MW es 5 mW
     return "rag_cache:" + hashlib.sha256(json.dumps([space, igual]).encode()).hexdigest()

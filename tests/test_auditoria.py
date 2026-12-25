@@ -158,6 +158,13 @@ def test_telefono_como_numero_en_metadata_se_tacha(almacen):
     assert almacen.upsert.call_args[0][3] == {"tel": "[PHONE]", "pag": 3, "ok": True}
 
 
+@pytest.mark.parametrize("trozo", ["A", "a.", "1", "1 ", "12-", "a@", "a@b.", "a1:", "+1 ", "ABCD85", "(55) ", "0x9f", "\u00f1"])
+def test_un_texto_largo_no_congela_el_filtro(trozo):
+    t = time.perf_counter()
+    PIIFilter().scrub((trozo * 200_000)[:200_000])
+    assert time.perf_counter() - t < 2
+
+
 # 4. Límite de uso y tamaño
 def test_el_limite_de_preguntas_es_uno_para_las_dos_rutas():
     app.dependency_overrides[deps.get_retriever] = lambda: MagicMock(
@@ -359,9 +366,10 @@ def test_salud_contesta_aunque_una_revision_se_cuelgue():
 
 def test_cache_exacta_y_por_espacio():
     from cache.answer_cache import _key
-    assert _key("¿Cuánto pesa la BV-200?", "a") == _key(" cuánto pesa  la bv-200", "a")
+    assert _key("¿Cuánto pesa la BV-200?", "a") == _key(" Cuánto pesa  la BV-200", "a")
     distintas = [_key(q, e) for q, e in [("modelo A", "a"), ("modelo B", "a"), ("cubre", "a"), ("no cubre", "a"), ("modelo A", "b"), ("1.5", "a"), ("15", "a"), ("C++ cuesta", "a"), ("C# cuesta", "a"),
-              ("a -5 grados", "a"), ("a 5 grados", "a"), ("10%", "a"), ("$10", "a")]]
+              ("a -5 grados", "a"), ("a 5 grados", "a"), ("10%", "a"), ("$10", "a"), ("5 MW", "a"), ("5 mW", "a"),
+              (".NET?", "a"), ("NET?", "a"), ("5!", "a"), ("5", "a")]]
     assert len(set(distintas)) == len(distintas)
 
 
