@@ -78,7 +78,12 @@ class Falso(BaseHTTPRequestHandler):
         self.wfile.write(f"data: {json.dumps({**trozo, 'choices': [], 'usage': uso})}\n\ndata: [DONE]\n\n".encode())
 
 
-def servir(clase=Falso, puerto=0) -> ThreadingHTTPServer:
-    s = ThreadingHTTPServer(("127.0.0.1", puerto), clase)
+def servir(clase=Falso, puerto=0, host="127.0.0.1") -> ThreadingHTTPServer:
+    s = ThreadingHTTPServer((host, puerto), clase)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s
+
+
+if __name__ == "__main__":  # python -m tests.openai_falso: para probar la instalación con Docker sin llave
+    servir(puerto=9000, host="0.0.0.0")
+    threading.Event().wait()

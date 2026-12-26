@@ -26,5 +26,36 @@ jobs:
         with: { python-version: "3.11", cache: pip }
       - uses: actions/cache@v4
         with: { path: ~/.cache/huggingface, key: modelos-1 }
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu "$(grep '^torch==' requirements.txt)"
       - run: pip install -r requirements.txt
       - run: pytest -q
+
+  docker: # la instalación del README, completa: levantar, subir, preguntar, reiniciar, respaldar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install tiktoken==0.9.0 && (nohup python -m tests.openai_falso > falso.log 2>&1 &)
+      - name: configurar
+        run: |
+          sed -e 's/^API_KEYS=.*/API_KEYS={"llave-de-prueba-del-ci-0001": {"user": "ci", "tenant": "acme", "ingest": true}}/' \
+              -e 's/^OPENAI_API_KEY=.*/OPENAI_API_KEY=x/' -e 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=prueba123/' .env.example > .env
+          echo OPENAI_BASE_URL=http://host.docker.internal:9000/v1 >> .env
+      - run: docker compose up -d --build --wait --wait-timeout 1200
+      - name: subir, preguntar y volver a preguntar tras reiniciar
+        run: |
+          set -eu
+          pide() { curl -sSf -H 'X-API-Key: llave-de-prueba-del-ci-0001' -H 'Content-Type: application/json' "$@"; }
+          pregunta() { pide localhost:8000/v1/query -d '{"query": "How long does the warranty of the pump last?"}'; }
+          curl -sSf localhost:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/v1/query -H 'Content-Type: application/json' -d '{"query": "x"}')" = 401
+          pide localhost:8000/v1/ingest -d '{"doc_id": "manual", "content": "The warranty of the pump lasts 24 months."}'
+          pregunta | tee r.json; grep -q '24 months' r.json; grep -q '"cached":false' r.json
+          pregunta | grep -q '"cached":true'
+          docker compose exec -T db pg_dump -U rag rag | gzip > respaldo.sql.gz
+          gunzip -c respaldo.sql.gz | grep -q '24 months'
+          docker compose down && docker compose up -d --wait
+          pregunta | tee r.json; grep -q '24 months' r.json; grep -q '"cached":false' r.json
+          test "$(docker compose exec -T api id -u)" != 0
+      - if: failure()
+        run: docker compose ps; docker compose logs --tail 80; cat falso.log
