@@ -9,7 +9,7 @@ isolation, PII redaction before storage, unsupported answers withheld, and an ev
 
 ## El antes y el después
 
-Auditamos este mismo repositorio el 19-dic-2026 (versión `19c4d07`): 207 pruebas pasaban y el sistema
+Auditamos este mismo repositorio el 19-dic-2026 (versión `e69193b`): 207 pruebas pasaban y el sistema
 armado no contestaba ninguna pregunta. Salieron 14 hallazgos, 6 de ellos bloqueaban la salida. Al
 corregirlos apareció otro que la auditoría no vio: el verificador leía «neutral» como «respaldada», y sólo
 entendía inglés. Después, dos revisiones independientes encontraron más fallos en la propia corrección. Las pruebas que
