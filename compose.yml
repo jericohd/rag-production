@@ -1,0 +1,35 @@
+# docker compose up -d --wait   ·   lee .env (copia .env.example)
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_URL: postgresql+psycopg://rag:${POSTGRES_PASSWORD:?pon POSTGRES_PASSWORD en .env, sólo letras y números}@db:5432/rag
+      REDIS_URL: redis://redis:6379/0
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    # Sólo esta máquina. Para salir a internet, pon delante un proxy con HTTPS.
+    ports: ["127.0.0.1:8000:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["modelos:/modelos"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=20)"]
+      interval: 30s
+      timeout: 25s
+      retries: 3
+      start_period: 10m # la primera vez baja ~700 MB de modelos
+      start_interval: 5s
+    restart: unless-stopped
+  db:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: rag, POSTGRES_DB: rag, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}" }
+    volumes: ["datos:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U rag"], interval: 5s, retries: 20 }
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    restart: unless-stopped
+volumes: { datos: {}, modelos: {} }

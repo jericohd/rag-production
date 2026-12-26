@@ -12,7 +12,7 @@ class ApiKey(BaseModel):
 
 class Settings(BaseSettings):
     # hide_input: un error de configuración no debe imprimir llaves en el registro.
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", hide_input_in_errors=True)
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", hide_input_in_errors=True, extra="ignore")  # .env también lleva variables de Docker
 
     # Acceso. JSON: {"<llave de 24+ letras>": {"user": "ana", "tenant": "acme", "ingest": true}}
     # Sin llaves configuradas nadie entra.

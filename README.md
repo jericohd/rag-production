@@ -29,7 +29,25 @@ lo vigilan están en [`tests/test_auditoria.py`](tests/test_auditoria.py) y [`te
 
 ## Correr · Run
 
-Necesitas Python 3.11, Postgres con [pgvector](https://github.com/pgvector/pgvector) y una llave de OpenAI.
+**Con Docker**, todo incluido (unos 3 GB de memoria; la primera vez tarda por los modelos):
+
+```bash
+cp .env.example .env            # llena API_KEYS, OPENAI_API_KEY y POSTGRES_PASSWORD
+docker compose up -d --wait     # termina cuando /health contesta «ok»
+```
+
+Respaldar y restaurar (el respaldo lleva los documentos completos: guárdalo como tal):
+
+```bash
+docker compose exec -T db pg_dump -U rag -Fc rag > respaldo.dump
+docker compose stop api redis   # redis se vacía al apagarse: así no quedan respuestas de antes
+docker compose exec -T db pg_restore -U rag -d rag --clean --if-exists --single-transaction < respaldo.dump
+docker compose up -d --wait
+```
+
+Queda sólo en `127.0.0.1:8000`; para publicarlo, pon delante un proxy con HTTPS.
+
+**Sin Docker** necesitas Python 3.11, Postgres con [pgvector](https://github.com/pgvector/pgvector) y una llave de OpenAI.
 La primera vez baja unos 700 MB de modelos abiertos (reranker y verificador).
 
 ```bash
@@ -80,6 +98,6 @@ corridas. Parte de estas preguntas sirvió para afinarlo, así que con las tuyas
 - El verificador es un modelo chico y se equivoca en los dos sentidos. Con 76 casos difíciles
   ([`evals/calibracion.json`](evals/calibracion.json)) entrega 5 de 28 respuestas falsas y retiene 10 de 48 correctas. Mídelo con
   tus casos: `python -m evals.calibrar`. Para salud, dinero o temas legales, que una persona revise.
-- No incluye despliegue, respaldos ni prueba de penetración.
+- No incluye HTTPS, respaldos programados ni prueba de penetración.
 
 Licencia [MIT](LICENSE). Hecho por Jerico Hernández · Jerico Labs.
