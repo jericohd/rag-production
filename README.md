@@ -34,7 +34,15 @@ lo vigilan están en [`tests/test_auditoria.py`](tests/test_auditoria.py) y [`te
 ```bash
 cp .env.example .env            # llena API_KEYS, OPENAI_API_KEY y POSTGRES_PASSWORD
 docker compose up -d --wait     # termina cuando /health contesta «ok»
-docker compose exec -T db pg_dump -U rag rag | gzip > respaldo-$(date +%F).sql.gz   # respaldo
+```
+
+Respaldar y restaurar (el respaldo lleva los documentos completos: guárdalo como tal):
+
+```bash
+docker compose exec -T db pg_dump -U rag -Fc rag > respaldo.dump
+docker compose stop api redis   # redis se vacía al apagarse: así no quedan respuestas de antes
+docker compose exec -T db pg_restore -U rag -d rag --clean --if-exists --single-transaction < respaldo.dump
+docker compose up -d --wait
 ```
 
 Queda sólo en `127.0.0.1:8000`; para publicarlo, pon delante un proxy con HTTPS.

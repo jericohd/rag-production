@@ -373,6 +373,12 @@ def test_cache_exacta_y_por_espacio():
     assert len(set(distintas)) == len(distintas)
 
 
+def test_env_con_variables_de_docker_no_impide_arrancar(tmp_path):
+    from config import Settings
+    (tmp_path / ".env").write_text("POSTGRES_PASSWORD=x\nOPENAI_BASE_URL=http://x\n")
+    assert Settings(_env_file=tmp_path / ".env", openai_api_key="x", postgres_url="x")
+
+
 def test_versiones_fijas():
     import pathlib
     lineas = pathlib.Path("requirements.txt").read_text().splitlines()

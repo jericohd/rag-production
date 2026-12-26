@@ -54,8 +54,13 @@ jobs:
           pide localhost:8000/v1/ingest -d '{"doc_id": "manual", "content": "The warranty of the pump lasts 24 months."}'
           pregunta | tee r.json; grep -q '24 months' r.json; grep -q '"cached":false' r.json
           pregunta | grep -q '"cached":true'
-          docker compose exec -T db pg_dump -U rag rag | gzip > respaldo.sql.gz
-          gunzip -c respaldo.sql.gz | grep -q '24 months'
+          docker compose exec -T db pg_dump -U rag -Fc rag > respaldo.dump
+          pide -X DELETE localhost:8000/v1/documents/manual
+          pregunta | grep -q '"fallback":true'
+          docker compose stop api redis
+          docker compose exec -T db pg_restore -U rag -d rag --clean --if-exists --single-transaction < respaldo.dump
+          docker compose up -d --wait
+          pregunta | tee r.json; grep -q '24 months' r.json; grep -q '"cached":false' r.json
           docker compose down && docker compose up -d --wait
           pregunta | tee r.json; grep -q '24 months' r.json; grep -q '"cached":false' r.json
           test "$(docker compose exec -T api id -u)" != 0
